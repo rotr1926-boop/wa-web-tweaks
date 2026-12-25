@@ -135,7 +135,7 @@
     "message": "Applica a questa chat"
   },
   "popup_apply_default": {
-    "message": "Imposta sfondo predefinito"
+    "message": "Imposta sfondo per tutte le chat"
   },
   "popup_auto_blur": {
     "message": "Sfoca quando la finestra perde il focus"
@@ -144,16 +144,16 @@
     "message": "Solo mentre questa finestra del browser è in background"
   },
   "popup_backgrounds_section": {
-    "message": "Sfondi per chat"
+    "message": "Sfondo chat"
   },
   "popup_backup": {
     "message": "Backup"
   },
-  "popup_bg_applying": {
-    "message": "applicazione…"
-  },
   "popup_bg_applied": {
     "message": "Sfondo applicato a \"$1\"."
+  },
+  "popup_bg_applying": {
+    "message": "applicazione…"
   },
   "popup_bg_default_label": {
     "message": "Predefinito (tutte le chat)"
@@ -303,7 +303,7 @@
     "message": "Righe più strette, più chat sullo schermo"
   },
   "popup_configured": {
-    "message": "Configurati"
+    "message": "Sfondi configurati"
   },
   "popup_connected": {
     "message": "Connesso a WhatsApp Web"
@@ -327,7 +327,10 @@
     "message": "Sfondo per la chat attuale"
   },
   "popup_custom_backgrounds": {
-    "message": "Sfondi personalizzati"
+    "message": "Sfondi chat personalizzati"
+  },
+  "popup_custom_backgrounds_hint": {
+    "message": "Colore, gradiente o immagine al posto dello sfondo di WhatsApp"
   },
   "popup_custom_regex": {
     "message": "Espressione regolare \"eliminato\" personalizzata"
@@ -480,13 +483,19 @@
     "message": "Impostazioni esportate."
   },
   "popup_fit": {
-    "message": "Adattamento"
+    "message": "Adattamento immagine"
   },
   "popup_fit_contain": {
-    "message": "Adatta"
+    "message": "Adatta — mostra tutta l'immagine"
   },
   "popup_fit_cover": {
-    "message": "Riempimento"
+    "message": "Copri — riempi, ritaglia i bordi"
+  },
+  "popup_fit_fill": {
+    "message": "Allunga — riempi, può deformare"
+  },
+  "popup_fit_tile": {
+    "message": "Affianca — ripeti immagine"
   },
   "popup_font_size": {
     "message": "Dimensione testo chat"
@@ -502,6 +511,33 @@
   },
   "popup_force_dark_hint": {
     "message": "Necessario: senza questa opzione WhatsApp non applica le proprie variabili scure"
+  },
+  "popup_fx_blur": {
+    "message": "Sfocatura"
+  },
+  "popup_fx_brightness": {
+    "message": "Luminosità"
+  },
+  "popup_fx_contrast": {
+    "message": "Contrasto"
+  },
+  "popup_fx_grayscale": {
+    "message": "Bianco e nero"
+  },
+  "popup_fx_hint": {
+    "message": "Applicati solo agli sfondi immagine."
+  },
+  "popup_fx_reset": {
+    "message": "Reimposta effetti"
+  },
+  "popup_fx_saturate": {
+    "message": "Saturazione"
+  },
+  "popup_fx_sharpen": {
+    "message": "Nitidezza"
+  },
+  "popup_fx_summary": {
+    "message": "Effetti immagine (sfocatura, nitidezza, luce…)"
   },
   "popup_gradient": {
     "message": "Sfumatura CSS"
@@ -528,7 +564,7 @@
     "message": "Oscuramento immagine"
   },
   "popup_image_dimming_hint": {
-    "message": "Mantiene leggibile il testo dei messaggi"
+    "message": "Velo scuro sulle immagini di sfondo"
   },
   "popup_image_none": {
     "message": "nessuna"
@@ -698,6 +734,36 @@
   "popup_palette_soft": {
     "message": "Nero morbido (#0a0a0a)"
   },
+  "popup_position": {
+    "message": "Posizione immagine"
+  },
+  "popup_position_bottom": {
+    "message": "In basso"
+  },
+  "popup_position_bottom_left": {
+    "message": "In basso a sinistra"
+  },
+  "popup_position_bottom_right": {
+    "message": "In basso a destra"
+  },
+  "popup_position_center": {
+    "message": "Centro"
+  },
+  "popup_position_left": {
+    "message": "A sinistra"
+  },
+  "popup_position_right": {
+    "message": "A destra"
+  },
+  "popup_position_top": {
+    "message": "In alto"
+  },
+  "popup_position_top_left": {
+    "message": "In alto a sinistra"
+  },
+  "popup_position_top_right": {
+    "message": "In alto a destra"
+  },
   "popup_privacy_mode": {
     "message": "Modalità privacy"
   },
@@ -753,7 +819,7 @@
     "message": "Rimuovi sfondo"
   },
   "popup_remove_default": {
-    "message": "Rimuovi sfondo predefinito"
+    "message": "Rimuovi sfondo per tutte le chat"
   },
   "popup_remove_wallpaper": {
     "message": "Rimuovi sfondo scarabocchi"
@@ -775,6 +841,18 @@
   },
   "popup_saved_images": {
     "message": "Immagini salvate: $1 KB"
+  },
+  "popup_search_clear": {
+    "message": "Cancella ricerca"
+  },
+  "popup_search_empty": {
+    "message": "Nessuna impostazione corrispondente."
+  },
+  "popup_search_label": {
+    "message": "Cerca impostazioni"
+  },
+  "popup_search_placeholder": {
+    "message": "Cerca impostazioni…"
   },
   "popup_select_image_file": {
     "message": "Seleziona un file immagine."

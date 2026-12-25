@@ -304,6 +304,16 @@ html.dark.wat-oled-dark {
   --WDS-systems-bubble-surface-system: #0d0d0d !important;
   --WDS-systems-bubble-surface-e2e: #0d0d0d !important;
   --WDS-systems-bubble-surface-business: #0d0d0d !important;
+
+  /* WhatsApp's hover glow on a message (`.x1595w2n`, a radial gradient at the
+     top right) reads the -RGB triplet, not the hex token above. Left at
+     WhatsApp's green (60, 80, 58), hovering your own message drew a green
+     wash on its right edge even with black bubbles enabled. Keep the triplet
+     in step with the surface colour, and neutralise the state-layer tint. */
+  --WDS-systems-bubble-surface-incoming-RGB: 13, 13, 13 !important;
+  --WDS-systems-bubble-surface-outgoing-RGB: 10, 77, 64 !important;
+  --WDS-components-message-bubble-state-layer-incoming: rgba(255, 255, 255, 0.08) !important;
+  --WDS-components-message-bubble-state-layer-outgoing: rgba(255, 255, 255, 0.08) !important;
 }
 
 /* ---- Message hover tint ---------------------------------------------------
@@ -374,6 +384,14 @@ html.wat-oled-dark.wat-black-bubbles {
   --WDS-systems-bubble-surface-system: #000000 !important;
   --WDS-systems-bubble-surface-e2e: #000000 !important;
   --WDS-systems-bubble-surface-business: #000000 !important;
+
+  /* The hover glow and state layers read the -RGB triplets / state-layer
+     tokens, not the hex surfaces: zero them so hovering an own message draws
+     a black (invisible) effect instead of green. */
+  --WDS-systems-bubble-surface-incoming-RGB: 0, 0, 0 !important;
+  --WDS-systems-bubble-surface-outgoing-RGB: 0, 0, 0 !important;
+  --WDS-components-message-bubble-state-layer-incoming: rgba(0, 0, 0, 0) !important;
+  --WDS-components-message-bubble-state-layer-outgoing: rgba(0, 0, 0, 0) !important;
 
   /* Hovering a black bubble must not paint a patch of colour on it either. */
   --outgoing-background-highlight: #000000 !important;

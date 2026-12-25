@@ -40,6 +40,75 @@ function findChatBackground(chat) {
   );
 }
 
+/* ---- image adaptation + effects (fit, position, blur, sharpness, ...) --- */
+
+const BG_FITS = ["cover", "contain", "fill", "tile"];
+const BG_POSITIONS = [
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "top left",
+  "top right",
+  "bottom left",
+  "bottom right",
+];
+const FX_SLIDERS = ["blur", "brightness", "contrast", "saturate", "grayscale", "sharpen"];
+const FX_NEUTRAL = {
+  blur: 0,
+  brightness: 1,
+  contrast: 1,
+  saturate: 1,
+  grayscale: 0,
+  sharpen: 0,
+};
+
+function readSelect(sel, allowed, fallback) {
+  const el = $(sel);
+  const v = el ? String(el.value) : "";
+  return allowed.includes(v) ? v : fallback;
+}
+
+/**
+ * Read the six effect sliders of an editor (prefix "bg-" for the current chat
+ * editor, "bg-default-" for the default editor) into sanitized field values.
+ * UI percentages are converted to CSS factors: brightness 100% → 1.
+ */
+function readFxFields(prefix) {
+  const num = (name, fallback) => {
+    const el = $("#" + prefix + name);
+    const n = el ? Number(el.value) : NaN;
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return {
+    blur: num("blur", 0),
+    brightness: num("brightness", 100) / 100,
+    contrast: num("contrast", 100) / 100,
+    saturate: num("saturate", 100) / 100,
+    grayscale: num("grayscale", 0) / 100,
+    sharpen: num("sharpen", 0) / 100,
+  };
+}
+
+/** Fill an editor's effect sliders from a stored entry (or neutral defaults). */
+function loadFxFields(prefix, item) {
+  const safe = item || FX_NEUTRAL;
+  const values = {
+    blur: Number.isFinite(safe.blur) ? safe.blur : 0,
+    brightness: Number.isFinite(safe.brightness) ? Math.round(safe.brightness * 100) : 100,
+    contrast: Number.isFinite(safe.contrast) ? Math.round(safe.contrast * 100) : 100,
+    saturate: Number.isFinite(safe.saturate) ? Math.round(safe.saturate * 100) : 100,
+    grayscale: Number.isFinite(safe.grayscale) ? Math.round(safe.grayscale * 100) : 0,
+    sharpen: Number.isFinite(safe.sharpen) ? Math.round(safe.sharpen * 100) : 0,
+  };
+  for (const name of FX_SLIDERS) {
+    const el = $("#" + prefix + name);
+    if (el) el.value = String(values[name]);
+  }
+  if (typeof updateFxLabels === "function") updateFxLabels();
+}
+
 /* ---- global default background ------------------------------------------ */
 
 function defaultBackground() {
@@ -82,6 +151,9 @@ async function loadDefaultEditor() {
     if (colorEl) colorEl.value = "#0a0a0a";
     const fitEl = $("#bg-default-fit");
     if (fitEl) fitEl.value = "cover";
+    const posEl = $("#bg-default-position");
+    if (posEl) posEl.value = "center";
+    loadFxFields("bg-default-", null);
     const gradEl = $("#bg-default-gradient");
     if (gradEl) gradEl.value = "";
     setDefaultImageName(t("popup_image_none", "none"));
@@ -105,7 +177,15 @@ async function loadDefaultEditor() {
     if (gradEl) gradEl.value = S.sanitizeGradient(safe.value) || "";
   }
   const fitEl = $("#bg-default-fit");
-  if (fitEl) fitEl.value = safe && safe.fit === "contain" ? "contain" : "cover";
+  if (fitEl) {
+    fitEl.value = safe && BG_FITS.includes(safe.fit) ? safe.fit : "cover";
+  }
+  const posEl = $("#bg-default-position");
+  if (posEl) {
+    posEl.value =
+      safe && BG_POSITIONS.includes(safe.position) ? safe.position : "center";
+  }
+  loadFxFields("bg-default-", safe);
 
   if (safe && safe.type === "image") {
     stagedDefaultImage = null;
@@ -179,14 +259,16 @@ async function saveDefaultBackground() {
     return;
   }
 
-  const fitEl = $("#bg-default-fit");
+  const fx = type === "image" ? readFxFields("bg-default-") : Object.assign({}, FX_NEUTRAL);
   const entry = S.sanitizeDefaultBackground({
     id: S.DEFAULT_BG_ID,
     key: S.DEFAULT_BG_KEY,
     label: t("popup_bg_default_label", "Default (all chats)"),
     type,
     value: readDefaultEditorValue(),
-    fit: fitEl && fitEl.value === "contain" ? "contain" : "cover",
+    fit: readSelect("#bg-default-fit", BG_FITS, "cover"),
+    position: readSelect("#bg-default-position", BG_POSITIONS, "center"),
+    ...fx,
     at: Date.now(),
   });
   if (!entry) {
@@ -375,7 +457,12 @@ async function detectChat() {
     if (existing.type === "gradient") {
       $("#bg-gradient").value = S.sanitizeGradient(existing.value) || "";
     }
-    $("#bg-fit").value = existing.fit === "contain" ? "contain" : "cover";
+    $("#bg-fit").value = BG_FITS.includes(existing.fit) ? existing.fit : "cover";
+    const posEl = $("#bg-position");
+    if (posEl) {
+      posEl.value = BG_POSITIONS.includes(existing.position) ? existing.position : "center";
+    }
+    loadFxFields("bg-", existing);
     if (existing.type === "image") {
       stagedImage = null;
       const url = await loadStoredImage(existing.id);
@@ -387,6 +474,10 @@ async function detectChat() {
   } else {
     editingId = null;
     stagedImage = null;
+    $("#bg-fit").value = "cover";
+    const posEl = $("#bg-position");
+    if (posEl) posEl.value = "center";
+    loadFxFields("bg-", null);
     $("#bg-image-name").textContent = t("popup_image_none", "none");
   }
 
@@ -472,13 +563,16 @@ async function saveBackground() {
 
   const items = settings.backgrounds.items.slice();
   const id = editingId || "bg-" + Date.now().toString(36);
+  const fx = type === "image" ? readFxFields("bg-") : Object.assign({}, FX_NEUTRAL);
   const entry = S.sanitizeBackgroundItem({
     id,
     key: activeChat.key,
     label: activeChat.label,
     type,
     value: readEditorValue(),
-    fit: $("#bg-fit").value === "contain" ? "contain" : "cover",
+    fit: readSelect("#bg-fit", BG_FITS, "cover"),
+    position: readSelect("#bg-position", BG_POSITIONS, "center"),
+    ...fx,
     at: Date.now(),
   });
   if (!entry) {

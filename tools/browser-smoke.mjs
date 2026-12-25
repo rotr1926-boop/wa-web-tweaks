@@ -603,7 +603,12 @@ async function main() {
           '[data-setting="backgrounds.dim"]',
           '#bg-default-type',
           '#bg-default-color',
+          '#bg-default-position',
+          '#bg-default-blur',
           '#btn-default-bg-save',
+          '#settings-search',
+          '#bg-position',
+          '#bg-sharpen',
           '#quick-recovery'
         ].every((sel) => !!document.querySelector(sel)),
         bodyError: /^\\s*Error:/.test(document.body.textContent || "")
@@ -612,6 +617,96 @@ async function main() {
     check("popup: manifest version exposed", popupInfo.version, manifest.version);
     check("popup: expected controls present", popupInfo.controls, true);
     check("popup: initialized without error", popupInfo.bodyError, false);
+
+    // Settings search: filters rows/groups, reveals mode-hidden matches,
+    // clears back to the full list and reports empty states.
+    const searchInfo = await evaluate(
+      client,
+      popupSession,
+      `(() => {
+        const input = document.querySelector("#settings-search");
+        const setQuery = (q) => {
+          input.value = q;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        const visibleGroups = () =>
+          Array.from(document.querySelectorAll("section.group"))
+            .filter((g) => !g.classList.contains("search-hidden"))
+            .map((g) => (g.querySelector(".group__title").textContent || "").trim());
+        const visibleRows = () =>
+          Array.from(document.querySelectorAll("section.group .row"))
+            .filter((r) => !r.classList.contains("search-hidden") && !r.hidden)
+            .map((r) => ((r.querySelector(".row__name") || r).textContent || "").trim());
+
+        setQuery("sharpness");
+        const sharp = {
+          groups: visibleGroups(),
+          rows: visibleRows(),
+          quickHidden: document.querySelector("#quick-recovery").hidden,
+          emptyHidden: document.querySelector("#settings-search-empty").hidden,
+          clearShown: !document.querySelector("#settings-search-clear").hidden
+        };
+        setQuery("export");
+        const exp = { groups: visibleGroups() };
+        setQuery("");
+        const reset = {
+          hiddenGroups: Array.from(document.querySelectorAll("section.group")).filter((g) =>
+            g.classList.contains("search-hidden")
+          ).length,
+          quickHidden: document.querySelector("#quick-recovery").hidden,
+          fxHidden: document.querySelector("#bg-default-editor .fx").hidden,
+          clearHidden: document.querySelector("#settings-search-clear").hidden
+        };
+        setQuery("radius");
+        document.querySelector("#settings-search-clear").click();
+        const cleared = {
+          value: input.value,
+          hiddenGroups: Array.from(document.querySelectorAll("section.group")).filter((g) =>
+            g.classList.contains("search-hidden")
+          ).length
+        };
+        setQuery("zzz-no-such-setting");
+        const none = {
+          emptyHidden: document.querySelector("#settings-search-empty").hidden,
+          groups: visibleGroups()
+        };
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        return { sharp, exp, reset, cleared, none };
+      })()`
+    );
+    check(
+      "popup search: finds mode-hidden setting and filters groups",
+      {
+        groups: searchInfo.sharp.groups,
+        hasSharpness: searchInfo.sharp.rows.includes("Sharpness"),
+        quickHidden: searchInfo.sharp.quickHidden,
+        emptyHidden: searchInfo.sharp.emptyHidden,
+        clearShown: searchInfo.sharp.clearShown,
+      },
+      {
+        groups: ["Chat wallpaper"],
+        hasSharpness: true,
+        quickHidden: true,
+        emptyHidden: true,
+        clearShown: true,
+      }
+    );
+    check(
+      "popup search: matches action labels, clears and reports empty",
+      {
+        exportGroups: searchInfo.exp.groups,
+        reset: searchInfo.reset,
+        cleared: searchInfo.cleared,
+        none: searchInfo.none,
+      },
+      {
+        exportGroups: ["Advanced"],
+        reset: { hiddenGroups: 0, quickHidden: false, fxHidden: true, clearHidden: true },
+        cleared: { value: "", hiddenGroups: 0 },
+        none: { emptyHidden: false, groups: [] },
+      }
+    );
 
     // Privacy mode + auto blur checkboxes.
     await evaluate(
@@ -1067,6 +1162,31 @@ async function main() {
       { name: true, note: true }
     );
 
+    // Choose a non-default adaptation: contain + bottom-right anchor, plus
+    // blur/brightness/sharpness effects, before applying.
+    await evaluate(
+      client,
+      pickerSession,
+      `(() => {
+        document.querySelector("#bg-fit").value = "contain";
+        document.querySelector("#bg-position").value = "bottom right";
+        document.querySelector("#bg-blur").value = "4";
+        document.querySelector("#bg-brightness").value = "120";
+        document.querySelector("#bg-sharpen").value = "60";
+        for (const el of document.querySelectorAll("input[data-unit]")) {
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        return {
+          sharpenLabel: document.querySelector("#bg-sharpen-out").textContent,
+          blurLabel: document.querySelector("#bg-blur-out").textContent
+        };
+      })()`
+    ).then((labels) =>
+      check("picker: effect value labels update live", labels, {
+        sharpenLabel: "60%",
+        blurLabel: "4 px",
+      })
+    );
     await evaluate(
       client,
       pickerSession,
@@ -1081,7 +1201,19 @@ async function main() {
         s.backgrounds.items.some((item) => item.key === CHAT_JID && item.type === "image"),
       "chat background image"
     );
-    const chatBgId = chatBgStored.backgrounds.items.find((item) => item.key === CHAT_JID).id;
+    const storedChatItem = chatBgStored.backgrounds.items.find((item) => item.key === CHAT_JID);
+    const chatBgId = storedChatItem.id;
+    check(
+      "picker: fit, position and effects persisted on the entry",
+      {
+        fit: storedChatItem.fit,
+        position: storedChatItem.position,
+        blur: storedChatItem.blur,
+        brightness: storedChatItem.brightness,
+        sharpen: storedChatItem.sharpen,
+      },
+      { fit: "contain", position: "bottom right", blur: 4, brightness: 1.2, sharpen: 0.6 }
+    );
     const storedImage = await evaluate(
       client,
       pickerSession,
@@ -1123,8 +1255,9 @@ async function main() {
 
     // WhatsApp stacks its own wallpaper layers inside #main (masked doodle
     // overlay + stock wallpaper image + dim layer). The custom image paints on
-    // #main itself, and every one of those extra layers must be hidden, or it
-    // masks/covers the image (the "image doesn't show" / "two wallpapers" bug).
+    // #main itself (via a filtered ::before layer because effects are active),
+    // and every one of those extra layers must be hidden, or it masks/covers
+    // the image (the "image doesn't show" / "two wallpapers" bug).
     const layerInfo = await evaluate(
       client,
       waSession,
@@ -1135,18 +1268,29 @@ async function main() {
           "chat-wallpaper",
           "stock-wallpaper"
         ].map((id) => getComputedStyle(document.getElementById(id)).opacity);
+        const mainStyle = getComputedStyle(main);
+        const before = getComputedStyle(main, "::before");
         return {
           hostPainted: main.getAttribute("data-wat-chat-bg"),
           paneMarked: main.getAttribute("data-wat-bg-pane"),
           layerOnlyMarker: main.hasAttribute("data-wat-bg-wallpaper-off"),
           extraOpacity: getComputedStyle(extra).opacity,
           layerOpacities,
+          fxMarker: main.getAttribute("data-wat-bg-fx"),
           hostHasImage: /data:image\\/jpeg;base64/.test(
             main.style.getPropertyValue("--wat-bg-image")
           ),
-          computedBgHasImage: /url\\("data:image\\/jpeg;base64,/.test(
-            getComputedStyle(main).backgroundImage
-          ),
+          mainBgImage: mainStyle.backgroundImage,
+          beforeHasImage: /url\\("data:image\\/jpeg;base64,/.test(before.backgroundImage),
+          beforeBgSize: before.backgroundSize,
+          beforeBgPosition: before.backgroundPosition,
+          beforeBlur: /blur\\(4px\\)/.test(before.filter),
+          beforeBrightness: /brightness\\(1\\.2\\)/.test(before.filter),
+          beforeSharpen: /url\\("#wat-bg-sharpen"\\)/.test(before.filter),
+          sharpenFilterNode: !!document.querySelector("#wat-bg-fx-svg feComposite"),
+          sharpenK2: (
+            document.querySelector("#wat-bg-fx-svg feComposite") || { getAttribute: () => "" }
+          ).getAttribute("k2"),
           paintedSelectorMatchesMain:
             main.matches("[data-testid=\\"conversation-panel-wrapper\\"], #main")
         };
@@ -1155,7 +1299,15 @@ async function main() {
     );
     check(
       "background: custom image paints on #main and hides WhatsApp's own layers",
-      layerInfo,
+      {
+        hostPainted: layerInfo.hostPainted,
+        paneMarked: layerInfo.paneMarked,
+        layerOnlyMarker: layerInfo.layerOnlyMarker,
+        extraOpacity: layerInfo.extraOpacity,
+        layerOpacities: layerInfo.layerOpacities,
+        hostHasImage: layerInfo.hostHasImage,
+        paintedSelectorMatchesMain: layerInfo.paintedSelectorMatchesMain,
+      },
       {
         hostPainted: "1",
         paneMarked: "1",
@@ -1163,8 +1315,35 @@ async function main() {
         extraOpacity: "0",
         layerOpacities: ["0", "0"],
         hostHasImage: true,
-        computedBgHasImage: true,
         paintedSelectorMatchesMain: true,
+      }
+    );
+    check(
+      "background: contain fit, anchor and blur/brightness/sharpen filters render",
+      {
+        fxMarker: layerInfo.fxMarker,
+        mainBgImage: layerInfo.mainBgImage,
+        beforeHasImage: layerInfo.beforeHasImage,
+        beforeBgSize: layerInfo.beforeBgSize,
+        beforeBgPosition: layerInfo.beforeBgPosition,
+        beforeBlur: layerInfo.beforeBlur,
+        beforeBrightness: layerInfo.beforeBrightness,
+        beforeSharpen: layerInfo.beforeSharpen,
+        sharpenFilterNode: layerInfo.sharpenFilterNode,
+        sharpenK2: layerInfo.sharpenK2,
+      },
+      {
+        fxMarker: "1",
+        mainBgImage: "none",
+        beforeHasImage: true,
+        // Two background layers (dimming veil gradient + image) → duplicated.
+        beforeBgSize: "contain, contain",
+        beforeBgPosition: "100% 100%, 100% 100%",
+        beforeBlur: true,
+        beforeBrightness: true,
+        beforeSharpen: true,
+        sharpenFilterNode: true,
+        sharpenK2: "1.84",
       }
     );
     await closeTargetQuietly(client, picker.targetId);

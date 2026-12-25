@@ -31,6 +31,14 @@
     "[data-asset-chat-background-beige], " +
     "[data-asset-chat-background]";
 
+  /** CSS mapping for each image fit mode offered by the popup. */
+  const FIT_CSS = {
+    cover: { size: "cover", repeat: "no-repeat" },
+    contain: { size: "contain", repeat: "no-repeat" },
+    fill: { size: "100% 100%", repeat: "no-repeat" },
+    tile: { size: "auto", repeat: "repeat" },
+  };
+
   /** Cache of decoded image data URLs, so we don't hit storage every pass. */
   const imageCache = new Map();
 
@@ -140,9 +148,14 @@
     for (const node of Array.from(document.querySelectorAll("[data-wat-chat-bg]"))) {
       node.removeAttribute("data-wat-chat-bg");
       node.removeAttribute("data-wat-bg-wallpaper-off");
+      node.removeAttribute("data-wat-bg-fx");
       node.style.removeProperty("--wat-bg-image");
       node.style.removeProperty("--wat-bg-color");
       node.style.removeProperty("--wat-bg-size");
+      node.style.removeProperty("--wat-bg-repeat");
+      node.style.removeProperty("--wat-bg-position");
+      node.style.removeProperty("--wat-bg-filter");
+      node.style.removeProperty("--wat-bg-scale");
     }
     for (const pane of Array.from(document.querySelectorAll("[data-wat-bg-pane]"))) {
       pane.removeAttribute("data-wat-bg-pane");
@@ -168,6 +181,93 @@
       /* ignore */
     }
     return el.parentElement || null;
+  }
+
+  /**
+   * SVG unsharp mask used when `sharpen` > 0. CSS filters have no native
+   * sharpness, so the image is composited as `(1 + a) * source - a * blur`
+   * through a hidden, zero-size SVG filter injected once into the page.
+   */
+  const SHARPEN_SVG_ID = "wat-bg-fx-svg";
+  const SHARPEN_FILTER_ID = "wat-bg-sharpen";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function ensureSharpenFilter(amount) {
+    try {
+      if (
+        typeof document === "undefined" ||
+        typeof document.createElementNS !== "function" ||
+        typeof document.getElementById !== "function"
+      ) {
+        return false;
+      }
+      let svg = document.getElementById(SHARPEN_SVG_ID);
+      if (!svg) {
+        const root = document.documentElement || document.body;
+        if (!root || typeof root.appendChild !== "function") return false;
+        svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("id", SHARPEN_SVG_ID);
+        svg.setAttribute("width", "0");
+        svg.setAttribute("height", "0");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        if (svg.style) {
+          svg.style.position = "absolute";
+          svg.style.width = "0";
+          svg.style.height = "0";
+          svg.style.overflow = "hidden";
+          svg.style.pointerEvents = "none";
+        }
+        const filter = document.createElementNS(SVG_NS, "filter");
+        filter.setAttribute("id", SHARPEN_FILTER_ID);
+        filter.setAttribute("x", "-5%");
+        filter.setAttribute("y", "-5%");
+        filter.setAttribute("width", "110%");
+        filter.setAttribute("height", "110%");
+        filter.setAttribute("color-interpolation-filters", "sRGB");
+        const blur = document.createElementNS(SVG_NS, "feGaussianBlur");
+        blur.setAttribute("in", "SourceGraphic");
+        blur.setAttribute("stdDeviation", "1.2");
+        blur.setAttribute("result", "wat-sharpen-blur");
+        const comp = document.createElementNS(SVG_NS, "feComposite");
+        comp.setAttribute("in", "SourceGraphic");
+        comp.setAttribute("in2", "wat-sharpen-blur");
+        comp.setAttribute("operator", "arithmetic");
+        comp.setAttribute("k1", "0");
+        comp.setAttribute("k2", "2");
+        comp.setAttribute("k3", "-1");
+        comp.setAttribute("k4", "0");
+        filter.appendChild(blur);
+        filter.appendChild(comp);
+        svg.appendChild(filter);
+        root.appendChild(svg);
+      }
+      const comp =
+        typeof svg.querySelector === "function"
+          ? svg.querySelector("feComposite")
+          : null;
+      if (!comp) return false;
+      const a = Math.max(0, Math.min(2, Number(amount) || 0));
+      comp.setAttribute("k2", String(+(1 + a).toFixed(3)));
+      comp.setAttribute("k3", String(-a));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** Assemble the CSS filter list for an image entry (empty = no effects). */
+  function buildBgFilter(clean) {
+    const parts = [];
+    if (clean.blur > 0) parts.push(`blur(${clean.blur}px)`);
+    if (clean.brightness !== 1) parts.push(`brightness(${clean.brightness})`);
+    if (clean.contrast !== 1) parts.push(`contrast(${clean.contrast})`);
+    if (clean.saturate !== 1) parts.push(`saturate(${clean.saturate})`);
+    if (clean.grayscale > 0) parts.push(`grayscale(${clean.grayscale})`);
+    if (clean.sharpen > 0 && ensureSharpenFilter(clean.sharpen * 1.4)) {
+      parts.push(`url("#${SHARPEN_FILTER_ID}")`);
+    }
+    return parts.join(" ");
   }
 
   function applyItem(el, item, dim, imageUrl) {
@@ -196,6 +296,11 @@
     // The image (if any) finished loading: the pending marker can go.
     el.removeAttribute("data-wat-bg-pending");
 
+    const fit = FIT_CSS[clean.fit] || FIT_CSS.cover;
+    el.style.setProperty("--wat-bg-size", fit.size);
+    el.style.setProperty("--wat-bg-repeat", fit.repeat);
+    el.style.setProperty("--wat-bg-position", clean.position || "center");
+
     const safeImage = SHARED.sanitizeImageDataUrl(imageUrl);
     if (clean.type === "image" && safeImage) {
       const veil =
@@ -204,13 +309,29 @@
           : null;
       const img = `url("${safeImage}")`;
       el.style.setProperty("--wat-bg-image", veil ? `${veil}, ${img}` : img);
-      el.style.setProperty("--wat-bg-size", clean.fit === "contain" ? "contain" : "cover");
       el.style.setProperty("--wat-bg-color", "#000000");
+
+      const filter = buildBgFilter(clean);
+      if (filter) {
+        el.setAttribute("data-wat-bg-fx", "1");
+        el.style.setProperty("--wat-bg-filter", filter);
+        // Blur fades the edges of the image layer to transparent; scale it a
+        // touch (more for stronger blur) so the pane never shows a soft border.
+        const scale = clean.blur > 0 ? 1 + Math.min(0.12, clean.blur / 300) : 1;
+        el.style.setProperty("--wat-bg-scale", String(+scale.toFixed(3)));
+      } else {
+        el.removeAttribute("data-wat-bg-fx");
+        el.style.setProperty("--wat-bg-filter", "none");
+        el.style.setProperty("--wat-bg-scale", "1");
+      }
     } else if (clean.type === "gradient") {
+      el.removeAttribute("data-wat-bg-fx");
+      el.style.setProperty("--wat-bg-filter", "none");
       el.style.setProperty("--wat-bg-image", clean.value || "none");
-      el.style.setProperty("--wat-bg-size", clean.fit === "contain" ? "contain" : "cover");
       el.style.setProperty("--wat-bg-color", "#000000");
     } else {
+      el.removeAttribute("data-wat-bg-fx");
+      el.style.setProperty("--wat-bg-filter", "none");
       el.style.setProperty("--wat-bg-image", "none");
       el.style.setProperty("--wat-bg-color", clean.value || "#000000");
     }

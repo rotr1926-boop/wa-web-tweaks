@@ -13,7 +13,13 @@ Italian.
   configurable file, size and age limits, optional clear-on-startup, and chunks large
   transfers so big attachments do not hit a single-message limit.
 - **Per-chat backgrounds** — a colour, gradient or image applied to the conversation you
-  pick, plus an optional global default background for chats without their own.
+  pick, plus an optional global default background for chats without their own. Images
+  support four fit modes (cover, contain, stretch, tile), a position anchor (center,
+  top/bottom/left/right, corners) and live effects (blur, brightness, contrast,
+  saturation, grayscale and sharpness).
+- **Settings search** — a search bar at the top of the popup filters settings and
+  editors by name/hint, opening collapsed sections and revealing matches hidden by the
+  current selection.
 - **Privacy blur** — photos, videos and thumbnails stay blurred until you hover the
   message, and the chat list can be blurred until you hover a row, so a glance at
   your screen does not reveal the chat. **Privacy mode** blurs the whole app on demand
@@ -237,8 +243,12 @@ and an `!important` black rule would outrank them and erase the user's chosen ba
 `#side` is safe, since no custom background is ever applied to the chat list.
 
 Newer builds tint message hover with `color-mix(..., rgb(var(--WDS-accent-RGB)) 12%)`
-instead of the legacy `--outgoing-background-highlight` token. `oled-dark.css` neutralises
-that accent inside outgoing rows so hovering your own message is grey, not green.
+instead of the legacy `--outgoing-background-highlight` token, and draw a top-right hover
+glow with `rgba(var(--WDS-systems-bubble-surface-outgoing-RGB), …)`. `oled-dark.css`
+neutralises the accent inside outgoing rows and overrides the bubble `-RGB` triplets and
+state-layer tokens alongside the hex surfaces, so hovering your own message is black/
+neutral, never green — with black bubbles the triplet is `0, 0, 0` and the state layers
+are transparent.
 
 ### Why `dom-watcher.js` exists
 
@@ -471,9 +481,16 @@ paint lands, so it never falsely warns that the background was never set.
 Background entries are validated at every boundary (storage load, popup editor, backup
 import and content-script paint): colours must be `#RRGGBB`, gradients must use an allowed
 linear/radial/conic gradient syntax without `url()`, `image-set()` or `var()`, images must
-be raster base64 data URLs, and the dimming value is clamped to 0–0.8. The global default
-is sanitised the same way and cannot be smuggled into the per-chat item list. A tampered
-backup or stored value therefore cannot inject arbitrary CSS or remote image URLs.
+be raster base64 data URLs, `fit` must be one of `cover`/`contain`/`fill`/`tile`,
+`position` one of the nine CSS anchors, and the image-effect fields are clamped (`blur`
+0–20 px, `brightness`/`contrast` 0.5–1.5, `saturate` 0–2, `grayscale`/`sharpen` 0–1;
+defaults are the neutral identity) and the dimming value is clamped to 0–0.8. The global
+default is sanitised the same way and cannot be smuggled into the per-chat item list. A
+tampered backup or stored value therefore cannot inject arbitrary CSS or remote image
+URLs. Image effects are applied as a CSS `filter` on a full-bleed `#main::before` layer
+behind the conversation UI (never on `#main` itself, which would blur message text);
+sharpness uses an injected SVG unsharp-mask filter (`feGaussianBlur` + `feComposite`
+arithmetic).
 
 ## Privacy and readability
 

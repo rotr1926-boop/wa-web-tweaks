@@ -57,6 +57,214 @@ function bindControls() {
   }
 }
 
+/* ---- image effects labels ------------------------------------------------ */
+
+function updateFxLabels() {
+  for (const el of $$("input[type='range'][data-unit]")) {
+    const out = $("#" + el.id + "-out");
+    if (!out) continue;
+    const unit = el.dataset && el.dataset.unit ? el.dataset.unit : "";
+    const num = Number(el.value);
+    const text = Number.isFinite(num) ? String(num) : String(el.value);
+    out.textContent = unit === "%" ? `${text}%` : unit ? `${text} ${unit}` : text;
+  }
+}
+
+function resetFxFields(prefix) {
+  const defaults = {
+    blur: 0,
+    brightness: 100,
+    contrast: 100,
+    saturate: 100,
+    grayscale: 0,
+    sharpen: 0,
+  };
+  for (const [name, value] of Object.entries(defaults)) {
+    const el = $("#" + prefix + name);
+    if (el) el.value = String(value);
+  }
+  updateFxLabels();
+}
+
+/* ---- settings search ----------------------------------------------------- */
+
+const SEARCH_ITEM_SELECTOR = ".row, .bg-item, .detect, .actions";
+
+function normaliseSearchText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function containsNode(parent, child) {
+  if (!parent || !child) return false;
+  if (typeof parent.contains === "function") return parent.contains(child);
+  let node = child;
+  while (node) {
+    if (node === parent) return true;
+    node = node.parentElement || null;
+  }
+  return false;
+}
+
+function hasHiddenAncestor(el, stop) {
+  let node = el.parentElement;
+  while (node && node !== stop) {
+    if (node.hidden || (node.classList && node.classList.contains("search-hidden"))) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
+function restoreSearchState() {
+  for (const el of $$(".search-hidden")) el.classList.remove("search-hidden");
+  for (const det of $$("details")) {
+    if (det.dataset && det.dataset.watSearchWasOpen !== undefined) {
+      det.open = det.dataset.watSearchWasOpen === "1";
+      delete det.dataset.watSearchWasOpen;
+    }
+  }
+  /* Restore the mode/gate-driven hidden attributes that a search may have
+     lifted to reveal a setting hidden by the current selection. */
+  if (typeof updateDependentVisibility === "function") updateDependentVisibility();
+  if (typeof syncEditor === "function") syncEditor();
+  if (typeof syncDefaultEditor === "function") syncDefaultEditor();
+}
+
+function renderSettingsSearch(rawQuery) {
+  const query = normaliseSearchText(rawQuery);
+  const clearBtn = $("#settings-search-clear");
+  if (clearBtn) clearBtn.hidden = !query;
+  const empty = $("#settings-search-empty");
+  const quick = $("#quick-recovery");
+  const groups = $$("section.group");
+
+  restoreSearchState();
+
+  if (!query) {
+    if (quick) quick.hidden = false;
+    if (empty) empty.hidden = true;
+    return;
+  }
+
+  let anyVisible = false;
+  if (quick) {
+    const hit = normaliseSearchText(quick.textContent || "").includes(query);
+    quick.hidden = !hit;
+    if (hit) anyVisible = true;
+  }
+
+  for (const group of groups) {
+    const items = Array.from(group.querySelectorAll(SEARCH_ITEM_SELECTOR));
+    const titleEl = group.querySelector(".group__title");
+    const titleMatch =
+      !!titleEl && normaliseSearchText(titleEl.textContent || "").includes(query);
+
+    const directHits = new Set();
+    for (const item of items) {
+      const textHit = normaliseSearchText(item.textContent || "").includes(query);
+      if (textHit) directHits.add(item);
+      item.classList.toggle("search-hidden", !(titleMatch || textHit));
+    }
+
+    // Keep an editor's action buttons (Apply, Remove, Reset effects) visible
+    // when any of its settings matched, and let an action bar match on its own
+    // text (e.g. "Export settings") too.
+    for (const item of items) {
+      if (!item.classList || !item.classList.contains("actions")) continue;
+      if (!item.classList.contains("search-hidden")) continue;
+      const scope = item.parentElement || group;
+      const scopeHit = items.some(
+        (other) =>
+          other !== item &&
+          containsNode(scope, other) &&
+          !other.classList.contains("search-hidden")
+      );
+      if (scopeHit) item.classList.remove("search-hidden");
+    }
+
+    // Searching should find a setting even when it is hidden by the current
+    // type/gate (e.g. "Blur" while the editor is on Colour). Un-hide those
+    // ancestors for hits; restoreSearchState() puts them back when cleared.
+    for (const item of directHits) {
+      let node = item;
+      while (node && node !== group) {
+        if (node.hidden) node.hidden = false;
+        node = node.parentElement || null;
+      }
+    }
+
+    // Hide containers with nothing visible inside; open matching <details>.
+    for (const box of group.querySelectorAll(".sub, .editor, details, .bg-list")) {
+      const hasVisible = items.some(
+        (el) =>
+          containsNode(box, el) &&
+          !el.classList.contains("search-hidden") &&
+          !el.hidden &&
+          !hasHiddenAncestor(el, box)
+      );
+      box.classList.toggle("search-hidden", !hasVisible);
+    }
+    for (const det of group.querySelectorAll("details")) {
+      if (det.classList.contains("search-hidden")) continue;
+      const hasVisible = items.some(
+        (el) =>
+          containsNode(det, el) &&
+          !el.classList.contains("search-hidden") &&
+          !el.hidden &&
+          !hasHiddenAncestor(el, det)
+      );
+      if (hasVisible) {
+        if (!det.dataset) det.dataset = {};
+        if (det.dataset.watSearchWasOpen === undefined) {
+          det.dataset.watSearchWasOpen = det.open ? "1" : "0";
+          det.open = true;
+        }
+      }
+    }
+
+    const groupVisible = items.some(
+      (el) =>
+        containsNode(group, el) &&
+        !el.classList.contains("search-hidden") &&
+        !el.hidden &&
+        !hasHiddenAncestor(el, group)
+    );
+    group.classList.toggle("search-hidden", !groupVisible);
+    if (groupVisible) anyVisible = true;
+  }
+
+  if (empty) empty.hidden = anyVisible;
+}
+
+function initSettingsSearch() {
+  const input = $("#settings-search");
+  if (!input) return;
+  const clearBtn = $("#settings-search-clear");
+  const run = () => renderSettingsSearch(input.value || "");
+  input.addEventListener("input", run);
+  input.addEventListener("search", run);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && input.value) {
+      input.value = "";
+      run();
+      if (typeof e.preventDefault === "function") e.preventDefault();
+    }
+  });
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      run();
+      if (typeof input.focus === "function") input.focus();
+    });
+  }
+}
+
 function bindStaticButtons() {
   $("#btn-detect").addEventListener("click", detectChat);
   $("#quick-recovery").addEventListener("click", toggleQuickRecovery);
@@ -64,6 +272,13 @@ function bindStaticButtons() {
   $("#btn-bg-clear").addEventListener("click", removeBackgroundForCurrentChat);
   $("#btn-default-bg-save").addEventListener("click", saveDefaultBackground);
   $("#btn-default-bg-clear").addEventListener("click", removeDefaultBackground);
+  for (const el of $$("input[type='range'][data-unit]")) {
+    el.addEventListener("input", updateFxLabels);
+  }
+  $("#btn-bg-fx-reset").addEventListener("click", () => resetFxFields("bg-"));
+  $("#btn-default-bg-fx-reset").addEventListener("click", () =>
+    resetFxFields("bg-default-")
+  );
   $("#btn-copy-recovered").addEventListener("click", copyRecovered);
   $("#btn-download-recovered").addEventListener("click", downloadRecovered);
   $("#btn-clear-cache").addEventListener("click", clearDeletedCache);
@@ -181,6 +396,8 @@ async function init() {
   populateControls();
   bindControls();
   bindStaticButtons();
+  initSettingsSearch();
+  updateFxLabels();
 
   await refreshStatus();
   await refreshDeletedStats();

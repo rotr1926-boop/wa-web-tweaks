@@ -5,18 +5,54 @@
    wallpaper container: WhatsApp puts its background colour there and stacks
    stock-wallpaper layers and the doodle overlay inside it.
 
-   That doodle overlay (`[data-testid="conversation-background-…"]`) used to be
-   the paint target, but WhatsApp renders it with a doodle `mask-image` and
-   ~10% opacity, so a background image there only shows as faint doodle-shaped
-   cut-outs. Everything is driven by custom properties set from JS.
+   That doodle overlay (`[data-testid="conversation-background-…"]`) is only a
+   masked, low-opacity texture — painting the image there produced faint
+   doodle-shaped cut-outs. Everything is driven by custom properties set from
+   JS: --wat-bg-image, --wat-bg-size, --wat-bg-repeat, --wat-bg-position,
+   --wat-bg-color, plus --wat-bg-filter / --wat-bg-scale for image effects.
    ========================================================================== */
 
 [data-wat-chat-bg] {
-  background-repeat: no-repeat !important;
-  background-position: center center !important;
+  background-repeat: var(--wat-bg-repeat, no-repeat) !important;
+  background-position: var(--wat-bg-position, center center) !important;
   background-size: var(--wat-bg-size, cover) !important;
   background-color: var(--wat-bg-color, transparent) !important;
   background-image: var(--wat-bg-image, none) !important;
+}
+
+/* Image effects (blur, brightness, contrast, saturation, grayscale,
+   sharpness). A CSS filter on #main would also filter messages and text, so
+   the filtered image is drawn on a full-bleed ::before layer behind the
+   pane's children: #main gets position:relative + isolation so the negative
+   z-index layer sits above #main's own background and below WhatsApp's UI. */
+#main[data-wat-chat-bg][data-wat-bg-fx],
+[data-testid="conversation-panel-wrapper"][data-wat-chat-bg][data-wat-bg-fx] {
+  position: relative !important;
+  isolation: isolate !important;
+  background-image: none !important;
+}
+
+#main[data-wat-chat-bg][data-wat-bg-fx]::before,
+[data-testid="conversation-panel-wrapper"][data-wat-chat-bg][data-wat-bg-fx]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--wat-bg-color, transparent);
+  background-image: var(--wat-bg-image, none);
+  background-repeat: var(--wat-bg-repeat, no-repeat);
+  background-position: var(--wat-bg-position, center center);
+  background-size: var(--wat-bg-size, cover);
+  filter: var(--wat-bg-filter, none);
+  transform: scale(var(--wat-bg-scale, 1));
+  transform-origin: center center;
+}
+
+/* Older builds painted the wallpaper on a dedicated layer that holds no UI,
+   so it can simply be filtered directly. */
+[data-wat-chat-bg][data-wat-bg-wallpaper-off][data-wat-bg-fx] {
+  filter: var(--wat-bg-filter, none) !important;
 }
 
 /* Every WhatsApp wallpaper layer inside the pane must be hidden while a custom

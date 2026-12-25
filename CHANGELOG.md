@@ -5,8 +5,36 @@ semantic versioning for the extension manifest version.
 
 ## Unreleased
 
+### Added
+
+- **Wallpaper image adaptation: more fit modes and position anchor.** Background
+  images (and gradients) can now use **Cover** (fill, crop edges), **Contain** (show
+  the whole image), **Stretch** (fill, may distort) or **Tile** (repeat at natural
+  size), plus a **position anchor** (Center, Top, Bottom, Left, Right, and the four
+  corners) to choose which part of the image survives cropping.
+- **Image effects.** A collapsible effects panel in both wallpaper editors controls
+  **Blur** (0–20 px), **Brightness**, **Contrast**, **Saturation**, **Grayscale** and
+  **Sharpness**, with live value labels and a Reset effects button. Effects are stored
+  per background entry, sanitised/clamped like the rest of the schema and applied as a
+  CSS filter on a full-bleed `#main::before` layer behind the conversation UI (text and
+  bubbles stay crisp); sharpness uses an injected SVG unsharp-mask filter.
+- **Settings search bar.** The popup header now has a search field that filters rows,
+  configured wallpaper entries and groups by text (case/accent-insensitive), opens
+  collapsed sections and reveals matching settings hidden by the current type/gate,
+  hides empty groups, reports "No matching settings." and clears with Escape or ✕.
+- **Clearer wallpaper labels.** The section is now **Chat wallpaper** with **Custom
+  chat wallpapers**, **Wallpaper for all chats (default fallback)**, **Wallpaper for
+  the current chat**, **Image fit**, **Image position** and **Configured wallpapers**,
+  with updated hints (IT and EN).
+
 ### Bug fixes
 
+- **No more green glow on the right of your own message on hover.** WhatsApp's hover
+  glow and state layers read `--WDS-systems-bubble-surface-outgoing-RGB` and the
+  message-bubble state-layer tokens, not the hex surface token the dark theme already
+  blackened. The RGB triplets and state layers are now overridden too: with black
+  bubbles they are `0, 0, 0` / transparent, so hovering an own message shows a black
+  (invisible) effect instead of green.
 - **"Two wallpapers at once": a chat entry keyed `"default"` collided with the global
   default.** WhatsApp stamps UI-state attributes (chat theme, wallpaper) on the
   conversation pane; the chat-identity fallback accepted their values, so a chat

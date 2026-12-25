@@ -135,7 +135,7 @@
     "message": "Apply to this chat"
   },
   "popup_apply_default": {
-    "message": "Set default background"
+    "message": "Set wallpaper for all chats"
   },
   "popup_auto_blur": {
     "message": "Blur when window loses focus"
@@ -144,16 +144,16 @@
     "message": "Only while this browser window is in the background"
   },
   "popup_backgrounds_section": {
-    "message": "Per-chat backgrounds"
+    "message": "Chat wallpaper"
   },
   "popup_backup": {
     "message": "Backup"
   },
-  "popup_bg_applying": {
-    "message": "applying…"
-  },
   "popup_bg_applied": {
     "message": "Background applied to \"$1\"."
+  },
+  "popup_bg_applying": {
+    "message": "applying…"
   },
   "popup_bg_default_label": {
     "message": "Default (all chats)"
@@ -303,7 +303,7 @@
     "message": "Tighter rows, more chats on screen"
   },
   "popup_configured": {
-    "message": "Configured"
+    "message": "Configured wallpapers"
   },
   "popup_connected": {
     "message": "Connected to WhatsApp Web"
@@ -327,7 +327,10 @@
     "message": "Wallpaper for the current chat"
   },
   "popup_custom_backgrounds": {
-    "message": "Custom backgrounds"
+    "message": "Custom chat wallpapers"
+  },
+  "popup_custom_backgrounds_hint": {
+    "message": "Your own colour, gradient or image over WhatsApp's background"
   },
   "popup_custom_regex": {
     "message": "Custom \"deleted\" regex"
@@ -480,13 +483,19 @@
     "message": "Settings exported."
   },
   "popup_fit": {
-    "message": "Fit"
+    "message": "Image fit"
   },
   "popup_fit_contain": {
-    "message": "Contain"
+    "message": "Contain — show whole image"
   },
   "popup_fit_cover": {
-    "message": "Cover"
+    "message": "Cover — fill, crop edges"
+  },
+  "popup_fit_fill": {
+    "message": "Stretch — fill, may distort"
+  },
+  "popup_fit_tile": {
+    "message": "Tile — repeat image"
   },
   "popup_font_size": {
     "message": "Chat text size"
@@ -502,6 +511,33 @@
   },
   "popup_force_dark_hint": {
     "message": "Required: without it WhatsApp does not apply its own dark variables"
+  },
+  "popup_fx_blur": {
+    "message": "Blur"
+  },
+  "popup_fx_brightness": {
+    "message": "Brightness"
+  },
+  "popup_fx_contrast": {
+    "message": "Contrast"
+  },
+  "popup_fx_grayscale": {
+    "message": "Grayscale"
+  },
+  "popup_fx_hint": {
+    "message": "Applied to image wallpapers only."
+  },
+  "popup_fx_reset": {
+    "message": "Reset effects"
+  },
+  "popup_fx_saturate": {
+    "message": "Saturation"
+  },
+  "popup_fx_sharpen": {
+    "message": "Sharpness"
+  },
+  "popup_fx_summary": {
+    "message": "Image effects (blur, sharpness, light…)"
   },
   "popup_gradient": {
     "message": "CSS gradient"
@@ -528,7 +564,7 @@
     "message": "Image dimming"
   },
   "popup_image_dimming_hint": {
-    "message": "Keeps message text readable"
+    "message": "Dark veil over wallpaper images"
   },
   "popup_image_none": {
     "message": "none"
@@ -698,6 +734,36 @@
   "popup_palette_soft": {
     "message": "Soft black (#0a0a0a)"
   },
+  "popup_position": {
+    "message": "Image position"
+  },
+  "popup_position_bottom": {
+    "message": "Bottom"
+  },
+  "popup_position_bottom_left": {
+    "message": "Bottom left"
+  },
+  "popup_position_bottom_right": {
+    "message": "Bottom right"
+  },
+  "popup_position_center": {
+    "message": "Center"
+  },
+  "popup_position_left": {
+    "message": "Left"
+  },
+  "popup_position_right": {
+    "message": "Right"
+  },
+  "popup_position_top": {
+    "message": "Top"
+  },
+  "popup_position_top_left": {
+    "message": "Top left"
+  },
+  "popup_position_top_right": {
+    "message": "Top right"
+  },
   "popup_privacy_mode": {
     "message": "Privacy mode"
   },
@@ -753,7 +819,7 @@
     "message": "Remove background"
   },
   "popup_remove_default": {
-    "message": "Remove default background"
+    "message": "Remove all-chats wallpaper"
   },
   "popup_remove_wallpaper": {
     "message": "Remove doodle wallpaper"
@@ -775,6 +841,18 @@
   },
   "popup_saved_images": {
     "message": "Saved images: $1 KB"
+  },
+  "popup_search_clear": {
+    "message": "Clear search"
+  },
+  "popup_search_empty": {
+    "message": "No matching settings."
+  },
+  "popup_search_label": {
+    "message": "Search settings"
+  },
+  "popup_search_placeholder": {
+    "message": "Search settings…"
   },
   "popup_select_image_file": {
     "message": "Select an image file."

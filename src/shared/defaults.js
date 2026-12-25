@@ -70,7 +70,12 @@
       dim: 0.35,
       /** Optional fallback shown in chats without a per-chat entry. */
       default: null,
-      /** @type {Array<{id:string,key:string,label:string,type:'color'|'image'|'gradient'|'none',value:string,fit:string,at:number}>} */
+      /**
+       * @type {Array<{id:string,key:string,label:string,type:'color'|'image'|'gradient'|'none',value:string,fit:'cover'|'contain'|'fill'|'tile',position:string,at:number}>}
+       * `fit` and `position` tailor how a background image (or gradient) fills
+       * the chat pane: cover crops around the anchor, contain shows it whole,
+       * fill stretches it, tile repeats it at natural size.
+       */
       items: [],
     },
 
@@ -169,6 +174,19 @@
      boundary validates the same values with the helpers below. */
 
   const BACKGROUND_TYPES = ["color", "image", "gradient", "none"];
+  const BACKGROUND_FITS = ["cover", "contain", "fill", "tile"];
+  /** CSS background-position anchors the image controls expose. */
+  const BACKGROUND_POSITIONS = [
+    "center",
+    "top",
+    "bottom",
+    "left",
+    "right",
+    "top left",
+    "top right",
+    "bottom left",
+    "bottom right",
+  ];
   const BG_ID_RE = /^[A-Za-z0-9._-]{1,80}$/;
   const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   const MAX_GRADIENT_LENGTH = 500;
@@ -328,6 +346,18 @@
     return Math.min(0.8, Math.max(0, n));
   }
 
+  /** Clamp an image-effect number to [min, max], falling back when invalid. */
+  function clampRange(value, fallback, min, max) {
+    const n =
+      typeof value === "number"
+        ? value
+        : typeof value === "string" && value.trim() !== ""
+          ? Number(value)
+          : NaN;
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
   /* ---- media proxy allowlist and size cap -----------------------------------
      Shared by the content-script reader and the background worker so the two
      boundaries can never drift apart. Only WhatsApp's page origin and its media
@@ -428,7 +458,15 @@
       label,
       type,
       value,
-      fit: item.fit === "contain" ? "contain" : "cover",
+      fit: BACKGROUND_FITS.includes(item.fit) ? item.fit : "cover",
+      position: BACKGROUND_POSITIONS.includes(item.position) ? item.position : "center",
+      /* Image-only effects; defaults are the identity (no visible change). */
+      blur: Math.round(clampRange(item.blur, 0, 0, 20) * 2) / 2,
+      brightness: Math.round(clampRange(item.brightness, 1, 0.5, 1.5) * 100) / 100,
+      contrast: Math.round(clampRange(item.contrast, 1, 0.5, 1.5) * 100) / 100,
+      saturate: Math.round(clampRange(item.saturate, 1, 0, 2) * 100) / 100,
+      grayscale: Math.round(clampRange(item.grayscale, 0, 0, 1) * 100) / 100,
+      sharpen: Math.round(clampRange(item.sharpen, 0, 0, 1) * 100) / 100,
       at: Number.isFinite(at) && at >= 0 ? at : 0,
     };
   }
@@ -473,6 +511,8 @@
     MEDIA_STORE_DATA_CAP,
     DEFAULT_BG_ID,
     DEFAULT_BG_KEY,
+    BACKGROUND_FITS,
+    BACKGROUND_POSITIONS,
     merge,
     clone,
     getIn,

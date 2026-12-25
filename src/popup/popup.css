@@ -483,6 +483,86 @@ button.ghost {
   color: var(--danger);
 }
 
+/* ---------- settings search ---------- */
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.search input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.search input[type="search"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.search button {
+  flex: none;
+  padding: 4px 9px;
+}
+
+.search__empty {
+  margin: 10px 14px;
+}
+
+.search-hidden {
+  display: none !important;
+}
+
+/* ---------- image effects panel ---------- */
+
+.fx {
+  margin: 8px 0 4px;
+  padding: 6px 9px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.fx > summary {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.fx > summary:hover {
+  color: var(--accent);
+}
+
+.fx__hint {
+  margin: 2px 0 4px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.fx .row {
+  padding: 5px 0;
+}
+
+.fx .fx__value {
+  font-variant-numeric: tabular-nums;
+}
+
 .details {
   margin-top: 10px;
 }

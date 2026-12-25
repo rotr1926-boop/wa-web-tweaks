@@ -134,8 +134,67 @@ function loadShared() {
       type: "gradient",
       value: "linear-gradient(#000, #111)",
       fit: "cover",
+      position: "center",
+      blur: 0,
+      brightness: 1,
+      contrast: 1,
+      saturate: 1,
+      grayscale: 0,
+      sharpen: 0,
       at: 0,
     }
+  );
+  check(
+    "background item: fit/position/effects sanitized",
+    (() => {
+      const cl = S.sanitizeBackgroundItem({
+        id: "g3",
+        key: "chat-b",
+        type: "image",
+        value: "",
+        fit: "tile",
+        position: "bottom right",
+        blur: 12.3,
+        brightness: 9,
+        contrast: 0.1,
+        saturate: 1.75,
+        grayscale: 0.4,
+        sharpen: 0.25,
+        at: 1,
+      });
+      return [
+        cl.fit,
+        cl.position,
+        cl.blur,
+        cl.brightness,
+        cl.contrast,
+        cl.saturate,
+        cl.grayscale,
+        cl.sharpen,
+      ];
+    })(),
+    ["tile", "bottom right", 12.5, 1.5, 0.5, 1.75, 0.4, 0.25]
+  );
+  check(
+    "background item: unknown fit/position/effects fall back",
+    (() => {
+      const cl = S.sanitizeBackgroundItem({
+        id: "g4",
+        key: "chat-c",
+        type: "image",
+        value: "",
+        fit: "cover; background: url(evil)",
+        position: "centre",
+        blur: "nope",
+        brightness: null,
+        contrast: undefined,
+        saturate: "abc",
+        grayscale: -3,
+        sharpen: 4,
+      });
+      return [cl.fit, cl.position, cl.blur, cl.brightness, cl.contrast, cl.saturate, cl.grayscale, cl.sharpen];
+    })(),
+    ["cover", "center", 0, 1, 1, 1, 0, 1]
   );
   check(
     "background item: bad id rejected",
@@ -193,6 +252,13 @@ function loadShared() {
     type: "color",
     value: "#abcdef",
     fit: "cover",
+    position: "center",
+    blur: 0,
+    brightness: 1,
+    contrast: 1,
+    saturate: 1,
+    grayscale: 0,
+    sharpen: 0,
     at: 0,
   });
   check(
@@ -2374,6 +2440,105 @@ function loadChatBackgroundFeature(options = {}) {
   );
 }
 
+/* ---- image fit, position and effects ---------------------------------- */
+
+{
+  const f = loadChatBackgroundFeature();
+  const img = "data:image/jpeg;base64,AAAA";
+  f.storage["watBg:img-fx"] = img;
+  f.setChat({ key: "amore", jid: null, label: "amore", source: "header" });
+
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: null,
+    items: [
+      {
+        id: "img-fx",
+        key: "amore",
+        label: "amore",
+        type: "image",
+        value: "",
+        fit: "tile",
+        position: "bottom right",
+        blur: 4,
+        brightness: 1.2,
+        contrast: 1.1,
+        saturate: 1.5,
+        grayscale: 0.2,
+        sharpen: 0,
+        at: 1,
+      },
+    ],
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  check(
+    "backgrounds: tile fit and anchor applied",
+    [
+      f.styleProps.get("--wat-bg-size"),
+      f.styleProps.get("--wat-bg-repeat"),
+      f.styleProps.get("--wat-bg-position"),
+    ],
+    ["auto", "repeat", "bottom right"]
+  );
+  check(
+    "backgrounds: image effects build CSS filter and blur scale",
+    [
+      f.attrs.get("data-wat-bg-fx"),
+      f.styleProps.get("--wat-bg-filter"),
+      f.styleProps.get("--wat-bg-scale"),
+    ],
+    [
+      "1",
+      "blur(4px) brightness(1.2) contrast(1.1) saturate(1.5) grayscale(0.2)",
+      "1.013",
+    ]
+  );
+
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: null,
+    items: [
+      {
+        id: "img-fx",
+        key: "amore",
+        label: "amore",
+        type: "image",
+        value: "",
+        fit: "fill",
+        position: "top",
+        at: 1,
+      },
+    ],
+  });
+  check(
+    "backgrounds: stretch fit, neutral effects clear fx marker",
+    [
+      f.styleProps.get("--wat-bg-size"),
+      f.styleProps.get("--wat-bg-repeat"),
+      f.styleProps.get("--wat-bg-position"),
+      f.attrs.has("data-wat-bg-fx"),
+      f.styleProps.get("--wat-bg-filter"),
+      f.styleProps.get("--wat-bg-scale"),
+    ],
+    ["100% 100%", "no-repeat", "top", false, "none", "1"]
+  );
+
+  f.setBackgrounds({ enabled: false, items: [] });
+  check(
+    "backgrounds: fit/effect properties cleared on disable",
+    [
+      f.styleProps.has("--wat-bg-repeat"),
+      f.styleProps.has("--wat-bg-position"),
+      f.styleProps.has("--wat-bg-filter"),
+      f.styleProps.has("--wat-bg-scale"),
+      f.attrs.has("data-wat-bg-fx"),
+    ],
+    [false, false, false, false, false]
+  );
+}
+
 /* ---- popup media limits and default background editor --------------- */
 
 {
@@ -2476,6 +2641,60 @@ function loadChatBackgroundFeature(options = {}) {
     "popup default background: image removed and note shown",
     [p.localRemoved.includes("watBg:default"), p.getEl("#bg-default-note").textContent],
     [true, "Default background removed."]
+  );
+}
+
+/* ---- popup default background: fit / position / effects --------------- */
+
+{
+  const p = popupSandbox();
+  const saveDefaultBackground = vm.runInContext("saveDefaultBackground", p.ctx);
+  const loadDefaultEditor = vm.runInContext("loadDefaultEditor", p.ctx);
+  p.getEl("#bg-default-type").value = "image";
+  vm.runInContext('stagedDefaultImage = "data:image/jpeg;base64,AAAA"', p.ctx);
+  p.getEl("#bg-default-fit").value = "tile";
+  p.getEl("#bg-default-position").value = "bottom right";
+  p.getEl("#bg-default-blur").value = "5";
+  p.getEl("#bg-default-brightness").value = "120";
+  p.getEl("#bg-default-contrast").value = "90";
+  p.getEl("#bg-default-saturate").value = "150";
+  p.getEl("#bg-default-grayscale").value = "25";
+  p.getEl("#bg-default-sharpen").value = "50";
+  await saveDefaultBackground();
+  const saved = p.getStored().settings.backgrounds.default;
+  check(
+    "popup default background: fit/position/effects stored",
+    [
+      saved.fit,
+      saved.position,
+      saved.blur,
+      saved.brightness,
+      saved.contrast,
+      saved.saturate,
+      saved.grayscale,
+      saved.sharpen,
+    ],
+    ["tile", "bottom right", 5, 1.2, 0.9, 1.5, 0.25, 0.5]
+  );
+  // Change the controls, then reload: the stored values must come back.
+  p.getEl("#bg-default-fit").value = "cover";
+  p.getEl("#bg-default-position").value = "center";
+  p.getEl("#bg-default-blur").value = "0";
+  p.getEl("#bg-default-sharpen").value = "0";
+  await loadDefaultEditor();
+  check(
+    "popup default background: fit/position/effects reloaded",
+    [
+      p.getEl("#bg-default-fit").value,
+      p.getEl("#bg-default-position").value,
+      p.getEl("#bg-default-blur").value,
+      p.getEl("#bg-default-brightness").value,
+      p.getEl("#bg-default-contrast").value,
+      p.getEl("#bg-default-saturate").value,
+      p.getEl("#bg-default-grayscale").value,
+      p.getEl("#bg-default-sharpen").value,
+    ],
+    ["tile", "bottom right", "5", "120", "90", "150", "25", "50"]
   );
 }
 

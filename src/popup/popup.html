@@ -14,6 +14,32 @@
       <div class="head__status" id="wa-status" data-i18n="popup_waiting">waiting for WhatsApp Web…</div>
     </header>
 
+    <div class="search" role="search">
+      <input
+        type="search"
+        id="settings-search"
+        placeholder="Search settings…"
+        aria-label="Search settings"
+        autocomplete="off"
+        spellcheck="false"
+        data-i18n-placeholder="popup_search_placeholder"
+        data-i18n-aria-label="popup_search_label"
+      />
+      <button
+        type="button"
+        id="settings-search-clear"
+        class="ghost"
+        hidden
+        title="Clear search"
+        aria-label="Clear search"
+        data-i18n-title="popup_search_clear"
+        data-i18n-aria-label="popup_search_clear"
+      >✕</button>
+    </div>
+    <div class="note search__empty" id="settings-search-empty" hidden data-i18n="popup_search_empty">
+      No matching settings.
+    </div>
+
     <!-- Deleted-message recovery is off by default and its switch used to sit
          halfway down a scrolling popup, which made the feature read as missing
          entirely. One click from the top, with the live count on it. -->
@@ -327,11 +353,14 @@
 
       <!-- ================ CHAT BACKGROUNDS ================ -->
       <section class="group">
-        <h2 class="group__title" data-i18n="popup_backgrounds_section">Per-chat backgrounds</h2>
+        <h2 class="group__title" data-i18n="popup_backgrounds_section">Chat wallpaper</h2>
 
         <label class="row row--switch">
           <span class="row__label">
-            <span class="row__name" data-i18n="popup_custom_backgrounds">Custom backgrounds</span>
+            <span class="row__name" data-i18n="popup_custom_backgrounds">Custom chat wallpapers</span>
+            <span class="row__hint" data-i18n="popup_custom_backgrounds_hint">
+              Your own colour, gradient or image over WhatsApp's background
+            </span>
           </span>
           <input type="checkbox" data-setting="backgrounds.enabled" />
         </label>
@@ -340,12 +369,12 @@
           <label class="row">
             <span class="row__label">
               <span class="row__name" data-i18n="popup_image_dimming">Image dimming</span>
-              <span class="row__hint" data-i18n="popup_image_dimming_hint">Keeps message text readable</span>
+              <span class="row__hint" data-i18n="popup_image_dimming_hint">Dark veil over wallpaper images</span>
             </span>
             <input type="range" min="0" max="0.8" step="0.05" data-setting="backgrounds.dim" />
           </label>
 
-          <h3 class="sub-title" data-i18n="popup_default_background">Default background</h3>
+          <h3 class="sub-title" data-i18n="popup_default_background">Wallpaper for all chats (default fallback)</h3>
           <div class="editor" id="bg-default-editor">
             <div class="row__hint" data-i18n="popup_default_background_hint">Shown in chats without their own background.</div>
 
@@ -377,11 +406,30 @@
 
             <label class="row" data-default-bg-for="image gradient">
               <span class="row__label">
-                <span class="row__name" data-i18n="popup_fit">Fit</span>
+                <span class="row__name" data-i18n="popup_fit">Image fit</span>
               </span>
               <select id="bg-default-fit">
-                <option value="cover" data-i18n="popup_fit_cover">Cover</option>
-                <option value="contain" data-i18n="popup_fit_contain">Contain</option>
+                <option value="cover" data-i18n="popup_fit_cover">Cover — fill, crop edges</option>
+                <option value="contain" data-i18n="popup_fit_contain">Contain — show whole image</option>
+                <option value="fill" data-i18n="popup_fit_fill">Stretch — fill, may distort</option>
+                <option value="tile" data-i18n="popup_fit_tile">Tile — repeat image</option>
+              </select>
+            </label>
+
+            <label class="row" data-default-bg-for="image">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_position">Image position</span>
+              </span>
+              <select id="bg-default-position">
+                <option value="center" data-i18n="popup_position_center">Center</option>
+                <option value="top" data-i18n="popup_position_top">Top</option>
+                <option value="bottom" data-i18n="popup_position_bottom">Bottom</option>
+                <option value="left" data-i18n="popup_position_left">Left</option>
+                <option value="right" data-i18n="popup_position_right">Right</option>
+                <option value="top left" data-i18n="popup_position_top_left">Top left</option>
+                <option value="top right" data-i18n="popup_position_top_right">Top right</option>
+                <option value="bottom left" data-i18n="popup_position_bottom_left">Bottom left</option>
+                <option value="bottom right" data-i18n="popup_position_bottom_right">Bottom right</option>
               </select>
             </label>
 
@@ -393,6 +441,56 @@
               <input type="text" id="bg-default-gradient" spellcheck="false" />
             </label>
 
+            <details class="details fx" data-default-bg-for="image">
+              <summary data-i18n="popup_fx_summary">Image effects (blur, sharpness, light…)</summary>
+              <p class="fx__hint" data-i18n="popup_fx_hint">Applied to image wallpapers only.</p>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_blur">Blur</span>
+                  <span class="row__hint fx__value" id="bg-default-blur-out">0 px</span>
+                </span>
+                <input type="range" id="bg-default-blur" data-unit="px" min="0" max="20" step="0.5" value="0" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_brightness">Brightness</span>
+                  <span class="row__hint fx__value" id="bg-default-brightness-out">100%</span>
+                </span>
+                <input type="range" id="bg-default-brightness" data-unit="%" min="50" max="150" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_contrast">Contrast</span>
+                  <span class="row__hint fx__value" id="bg-default-contrast-out">100%</span>
+                </span>
+                <input type="range" id="bg-default-contrast" data-unit="%" min="50" max="150" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_saturate">Saturation</span>
+                  <span class="row__hint fx__value" id="bg-default-saturate-out">100%</span>
+                </span>
+                <input type="range" id="bg-default-saturate" data-unit="%" min="0" max="200" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_grayscale">Grayscale</span>
+                  <span class="row__hint fx__value" id="bg-default-grayscale-out">0%</span>
+                </span>
+                <input type="range" id="bg-default-grayscale" data-unit="%" min="0" max="100" step="5" value="0" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_sharpen">Sharpness</span>
+                  <span class="row__hint fx__value" id="bg-default-sharpen-out">0%</span>
+                </span>
+                <input type="range" id="bg-default-sharpen" data-unit="%" min="0" max="100" step="5" value="0" />
+              </label>
+              <div class="actions">
+                <button type="button" id="btn-default-bg-fx-reset" class="ghost" data-i18n="popup_fx_reset">Reset effects</button>
+              </div>
+            </details>
+
             <div class="actions">
               <button type="button" id="btn-default-bg-save" data-i18n="popup_apply_default">Set default background</button>
               <button type="button" id="btn-default-bg-clear" class="ghost" data-i18n="popup_remove_default">Remove default background</button>
@@ -401,7 +499,7 @@
           </div>
 
           <div class="detect" id="bg-detect">
-            <div class="detect__label" data-i18n="popup_current_chat">Current chat</div>
+            <div class="detect__label" data-i18n="popup_current_chat">Wallpaper for the current chat</div>
             <div class="detect__value" id="bg-chat-name" data-i18n="popup_no_chat_open">no chat open</div>
             <div class="detect__hint" id="bg-chat-key"></div>
             <button type="button" id="btn-detect" data-i18n="popup_detect">Detect</button>
@@ -446,11 +544,30 @@
 
             <label class="row" data-bg-for="image gradient">
               <span class="row__label">
-                <span class="row__name" data-i18n="popup_fit">Fit</span>
+                <span class="row__name" data-i18n="popup_fit">Image fit</span>
               </span>
               <select id="bg-fit">
-                <option value="cover" data-i18n="popup_fit_cover">Cover</option>
-                <option value="contain" data-i18n="popup_fit_contain">Contain</option>
+                <option value="cover" data-i18n="popup_fit_cover">Cover — fill, crop edges</option>
+                <option value="contain" data-i18n="popup_fit_contain">Contain — show whole image</option>
+                <option value="fill" data-i18n="popup_fit_fill">Stretch — fill, may distort</option>
+                <option value="tile" data-i18n="popup_fit_tile">Tile — repeat image</option>
+              </select>
+            </label>
+
+            <label class="row" data-bg-for="image">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_position">Image position</span>
+              </span>
+              <select id="bg-position">
+                <option value="center" data-i18n="popup_position_center">Center</option>
+                <option value="top" data-i18n="popup_position_top">Top</option>
+                <option value="bottom" data-i18n="popup_position_bottom">Bottom</option>
+                <option value="left" data-i18n="popup_position_left">Left</option>
+                <option value="right" data-i18n="popup_position_right">Right</option>
+                <option value="top left" data-i18n="popup_position_top_left">Top left</option>
+                <option value="top right" data-i18n="popup_position_top_right">Top right</option>
+                <option value="bottom left" data-i18n="popup_position_bottom_left">Bottom left</option>
+                <option value="bottom right" data-i18n="popup_position_bottom_right">Bottom right</option>
               </select>
             </label>
 
@@ -462,6 +579,56 @@
               <input type="text" id="bg-gradient" spellcheck="false" />
             </label>
 
+            <details class="details fx" data-bg-for="image">
+              <summary data-i18n="popup_fx_summary">Image effects (blur, sharpness, light…)</summary>
+              <p class="fx__hint" data-i18n="popup_fx_hint">Applied to image wallpapers only.</p>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_blur">Blur</span>
+                  <span class="row__hint fx__value" id="bg-blur-out">0 px</span>
+                </span>
+                <input type="range" id="bg-blur" data-unit="px" min="0" max="20" step="0.5" value="0" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_brightness">Brightness</span>
+                  <span class="row__hint fx__value" id="bg-brightness-out">100%</span>
+                </span>
+                <input type="range" id="bg-brightness" data-unit="%" min="50" max="150" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_contrast">Contrast</span>
+                  <span class="row__hint fx__value" id="bg-contrast-out">100%</span>
+                </span>
+                <input type="range" id="bg-contrast" data-unit="%" min="50" max="150" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_saturate">Saturation</span>
+                  <span class="row__hint fx__value" id="bg-saturate-out">100%</span>
+                </span>
+                <input type="range" id="bg-saturate" data-unit="%" min="0" max="200" step="5" value="100" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_grayscale">Grayscale</span>
+                  <span class="row__hint fx__value" id="bg-grayscale-out">0%</span>
+                </span>
+                <input type="range" id="bg-grayscale" data-unit="%" min="0" max="100" step="5" value="0" />
+              </label>
+              <label class="row">
+                <span class="row__label">
+                  <span class="row__name" data-i18n="popup_fx_sharpen">Sharpness</span>
+                  <span class="row__hint fx__value" id="bg-sharpen-out">0%</span>
+                </span>
+                <input type="range" id="bg-sharpen" data-unit="%" min="0" max="100" step="5" value="0" />
+              </label>
+              <div class="actions">
+                <button type="button" id="btn-bg-fx-reset" class="ghost" data-i18n="popup_fx_reset">Reset effects</button>
+              </div>
+            </details>
+
             <div class="actions">
               <button type="button" id="btn-bg-save" data-i18n="popup_apply_chat">Apply to this chat</button>
               <button type="button" id="btn-bg-clear" class="ghost" data-i18n="popup_remove_background">Remove background</button>
@@ -469,7 +636,7 @@
             <div class="note" id="bg-note"></div>
           </div>
 
-          <h3 class="sub-title" data-i18n="popup_configured">Configured</h3>
+          <h3 class="sub-title" data-i18n="popup_configured">Configured wallpapers</h3>
           <div id="bg-list" class="bg-list"></div>
           <div class="note" id="bg-usage"></div>
           <div id="bg-status" class="diag" hidden></div>
