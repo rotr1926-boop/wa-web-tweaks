@@ -435,8 +435,18 @@ from `backgrounds.items` with the fixed id `default` and key `__default__`; its 
 stored in `storage.local` as `watBg:default`, alongside the per-chat images. Image
 pickers open in a persistent extension window: native file dialogs close the action
 popup on some platforms, which would discard the selection before it can be applied.
-The **Default background** editor sets or removes it and **Image dimming** controls the
-dark veil that keeps message text readable.
+The **Wallpaper for all chats (default fallback)** editor sets or removes it, the
+**Wallpaper for the current chat** editor applies one to the conversation detected with
+**Detect**, and **Image dimming** controls the dark veil that keeps message text
+readable. The custom background is painted on `#main` (`data-testid="conversation-panel-
+wrapper"`), WhatsApp's real wallpaper container. WhatsApp's own wallpaper layers inside
+it — the masked low-opacity doodle overlay (`[data-testid^="conversation-background"]`),
+stock wallpaper image/thumbnail/dim layers and legacy `data-asset-*` layers — are hidden
+while a custom background is active. Painting the doodle overlay itself (as older builds
+did) only produced a masked, faint texture instead of the image. **Remove doodle
+wallpaper** hides the `conversation-background-*` overlay and legacy `data-asset-*` layers
+when no custom background is set (a stock wallpaper chosen inside WhatsApp itself is
+left alone; an active custom background hides it too).
 
 Conversations are identified by a stable WhatsApp JID whenever one is available
 (`core/chat-identity.js`), in this order: a JID in the URL, a JID-bearing `data-*`
@@ -451,12 +461,12 @@ backgrounds and deleted-message recovery. Entries and recovery caches saved by o
 builds under the display name are still matched and are migrated to the JID when the
 chat is detected; for backgrounds the legacy match also adopts mis-keyed entries by
 their label, and saving again re-keys them. While a custom background is painted, every
-other WhatsApp wallpaper layer in the conversation pane (colour wash, doodle sheet,
-theme assets) is hidden, so only the chosen background is visible; the popup background
-report prints a `layers` line when more than one was found. While a background image is
-still being read from `storage.local` the report shows `painted   applying…` and
-refreshes itself once the paint lands, so it never falsely warns that the background
-was never set.
+WhatsApp wallpaper layer in the conversation pane (doodle overlay, stock wallpaper
+image/thumbnail/dim, legacy theme assets) is hidden, so only the chosen background is
+visible; the popup background report prints a `layers` line when any extra layer was
+found and how many were hidden. While a background image is still being read from
+`storage.local` the report shows `painted   applying…` and refreshes itself once the
+paint lands, so it never falsely warns that the background was never set.
 
 Background entries are validated at every boundary (storage load, popup editor, backup
 import and content-script paint): colours must be `#RRGGBB`, gradients must use an allowed

@@ -317,7 +317,7 @@ async function renderBackgroundStatus() {
     clearTimeout(bgStatusTimer);
     bgStatusTimer = setTimeout(renderBackgroundStatus, 500);
   }
-  if (r.layersFound > 1) {
+  if (r.layersFound > 0) {
     add(
       t("popup_bg_report_layers", "layers    $1 found, $2 hidden", [
         r.layersFound,

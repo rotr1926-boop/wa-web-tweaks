@@ -189,7 +189,7 @@
     "message": "image     $1"
   },
   "popup_bg_report_layers": {
-    "message": "layers    $1 found, $2 hidden"
+    "message": "layers    $1 extra found, $2 hidden"
   },
   "popup_bg_report_legacy_source": {
     "message": "source    legacy name-matched entry"
@@ -324,7 +324,7 @@
     "message": "Copy report"
   },
   "popup_current_chat": {
-    "message": "Current chat"
+    "message": "Wallpaper for the current chat"
   },
   "popup_custom_backgrounds": {
     "message": "Custom backgrounds"
@@ -375,10 +375,10 @@
     "message": "Default"
   },
   "popup_default_background": {
-    "message": "Default background"
+    "message": "Wallpaper for all chats (default fallback)"
   },
   "popup_default_background_hint": {
-    "message": "Shown in chats without their own background."
+    "message": "Used only in chats without their own wallpaper; a chat's own wallpaper always wins."
   },
   "popup_default_bg_applied": {
     "message": "Default background applied."

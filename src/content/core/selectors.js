@@ -91,30 +91,39 @@
     ],
 
     /**
-     * The element WhatsApp paints the per-chat wallpaper on.
+     * The element the custom chat background is painted on.
      *
-     * The current web client marks it with a `data-testid`; older builds used
-     * `data-asset-chat-background-light/dark`, and some used the unsuffixed
-     * `data-asset-chat-background`. All are tried before the structural
-     * fallbacks. `#main` is last and generally paints *behind* WhatsApp's own
-     * opaque wallpaper layer, so it is only a last resort.
+     * In current WhatsApp Web `#main` is the conversation panel wrapper
+     * (`data-testid="conversation-panel-wrapper"`) and is the real wallpaper
+     * container: WhatsApp sets its background colour for solid wallpapers and
+     * stacks stock-wallpaper layers and the doodle overlay INSIDE it. The
+     * `[data-testid^="conversation-background"]` element is only the doodle
+     * overlay (a masked, low-opacity texture), so painting an image there
+     * leaves it masked into doodle shapes and practically invisible — that was
+     * the "wallpaper does not apply" bug.
+     *
+     * Older builds painted the wallpaper on `data-asset-chat-background-*`
+     * elements; those stay as fallbacks after `#main`.
      */
     chatBackground: [
-      '[data-testid="conversation-background-default_chat_wallpaper"]',
-      '[data-testid^="conversation-background"]',
+      '[data-testid="conversation-panel-wrapper"]',
+      "#main",
       "[data-asset-chat-background-light]",
       "[data-asset-chat-background-dark]",
-      "[data-asset-chat-background]",
-      '#main [class*="conversation"]',
-      "#main",
-    ],
-
-    /** The tiled doodle wallpaper layer, if present. */
-    chatWallpaper: [
-      "[data-asset-wallpaper]",
-      "#main [data-asset-wallpaper]",
+      "[data-asset-chat-background-beige]",
       "[data-asset-chat-background]",
       '[data-testid^="conversation-background"]',
+    ],
+
+    /** WhatsApp's own wallpaper layers inside the pane, to suppress on a custom background. */
+    chatWallpaper: [
+      '[data-testid^="conversation-background"]',
+      '[data-testid^="stock-wallpaper"]',
+      "[data-asset-wallpaper]",
+      "[data-asset-chat-background-light]",
+      "[data-asset-chat-background-dark]",
+      "[data-asset-chat-background-beige]",
+      "[data-asset-chat-background]",
     ],
 
     /** Scrollable message container. */

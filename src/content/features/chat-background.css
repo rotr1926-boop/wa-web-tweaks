@@ -1,10 +1,14 @@
 /* =============================================================================
    Per-chat custom background.
 
-   Painted on WhatsApp's own wallpaper layer (the element carrying the
-   conversation-background testid / data-asset-chat-background-*), so it sits
-   underneath the bubbles with no z-index fights. Everything is driven by
-   custom properties set from JS.
+   Painted on `#main` (WhatsApp's `conversation-panel-wrapper`), the real
+   wallpaper container: WhatsApp puts its background colour there and stacks
+   stock-wallpaper layers and the doodle overlay inside it.
+
+   That doodle overlay (`[data-testid="conversation-background-…"]`) used to be
+   the paint target, but WhatsApp renders it with a doodle `mask-image` and
+   ~10% opacity, so a background image there only shows as faint doodle-shaped
+   cut-outs. Everything is driven by custom properties set from JS.
    ========================================================================== */
 
 [data-wat-chat-bg] {
@@ -15,37 +19,44 @@
   background-image: var(--wat-bg-image, none) !important;
 }
 
-/* WhatsApp stacks several wallpaper layers in the conversation pane: a solid
-   colour wash, the doodle sheet, per-theme assets. The custom background
-   paints on exactly one of them, so every OTHER layer must be hidden or both
-   wallpapers are visible at once ("I see my image AND the default one").
-
-   Three angles cover every DOM shape:
-   - [data-wat-bg-pane] is stamped on the pane root from JS and hides every
-     layer inside the pane except the painted host itself;
-   - the ~ rules hide sibling layers when the pane root could not be marked;
-   - the descendant rules keep hiding decoration nested inside the host.
-
-   The painted host never matches these: it carries data-wat-chat-bg, and a
-   [data-wat-bg-pane] root that IS the host (the #main fallback) is excluded
-   with :not(). */
+/* Every WhatsApp wallpaper layer inside the pane must be hidden while a custom
+   background paints, or the doodle / stock wallpaper shows through or over it:
+   - `[data-testid^="conversation-background"]` is the doodle overlay (masked
+     texture; may carry the same wallpaper id as the chat);
+   - `stock-wallpaper-image`, `stock-wallpaper-thumbnail`, `stock-wallpaper-dim`
+     are WhatsApp's stock image wallpaper and its dark fade;
+   - legacy `data-asset-*` layers cover older builds.
+   `:not([data-wat-chat-bg])` keeps a painted legacy host (when #main was
+   missing) visible. */
 [data-wat-bg-pane] [data-testid^="conversation-background"]:not([data-wat-chat-bg]),
-[data-wat-bg-pane] [data-asset-wallpaper],
-[data-wat-bg-pane] [data-asset-chat-background],
+[data-wat-bg-pane] [data-testid^="stock-wallpaper"]:not([data-wat-chat-bg]),
+[data-wat-bg-pane] [data-asset-wallpaper]:not([data-wat-chat-bg]),
+[data-wat-bg-pane] [data-asset-chat-background-light]:not([data-wat-chat-bg]),
+[data-wat-bg-pane] [data-asset-chat-background-dark]:not([data-wat-chat-bg]),
+[data-wat-bg-pane] [data-asset-chat-background-beige]:not([data-wat-chat-bg]),
+[data-wat-bg-pane] [data-asset-chat-background]:not([data-wat-chat-bg]),
 [data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-testid^="conversation-background"]:not([data-wat-chat-bg]),
-[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-wallpaper],
-[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-chat-background],
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-testid^="stock-wallpaper"]:not([data-wat-chat-bg]),
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-wallpaper]:not([data-wat-chat-bg]),
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-chat-background-light]:not([data-wat-chat-bg]),
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-chat-background-dark]:not([data-wat-chat-bg]),
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-chat-background-beige]:not([data-wat-chat-bg]),
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-chat-background]:not([data-wat-chat-bg]),
+[data-wat-chat-bg] [data-testid^="conversation-background"]:not([data-wat-chat-bg]),
+[data-wat-chat-bg] [data-testid^="stock-wallpaper"]:not([data-wat-chat-bg]),
 [data-wat-chat-bg] [data-asset-wallpaper],
-[data-wat-chat-bg] [data-testid^="conversation-background"],
+[data-wat-chat-bg] [data-asset-chat-background-light],
+[data-wat-chat-bg] [data-asset-chat-background-dark],
+[data-wat-chat-bg] [data-asset-chat-background-beige],
 [data-wat-chat-bg] [data-asset-chat-background] {
   background-image: none !important;
   background-color: transparent !important;
   opacity: 0 !important;
+  pointer-events: none !important;
 }
 
-/* A dedicated wallpaper layer (never #main: applyItem only stamps
-   data-wat-bg-wallpaper-off on real layers) may carry the wallpaper as a
-   child media element; hide that too. */
+/* A dedicated legacy wallpaper layer (never #main) may carry the wallpaper
+   as a child media element; hide that too. */
 [data-wat-bg-wallpaper-off] > img,
 [data-wat-bg-wallpaper-off] > picture,
 [data-wat-bg-wallpaper-off] > video {

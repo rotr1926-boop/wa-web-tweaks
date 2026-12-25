@@ -16,12 +16,18 @@ semantic versioning for the extension manifest version.
   `light`/`dark`, …) and wallpaper-asset values (`default_chat_wallpaper`, …) are now
   rejected as chat keys. Entries already saved under such keys are adopted by their
   label, and saving again from the popup re-keys them to the correct chat identity.
-- **Every other WhatsApp wallpaper layer is now suppressed while a custom background
-  paints.** The pane is marked from JS and CSS hides all remaining wallpaper layers
-  inside it (colour wash, doodle sheet, sibling theme assets, child media), not just
-  the descendants the old rules covered, so the custom image and WhatsApp's default
-  wallpaper can no longer both be visible. The popup background report gained a
-  `layers` line showing how many layers were found and hidden.
+- **Custom wallpapers now paint on the real wallpaper container (`#main`), not on the
+  doodle overlay.** Current WhatsApp Web renders `[data-testid="conversation-background-
+  …"]` as a masked, ~10%-opacity doodle texture (inline `mask-image`), so painting the
+  chosen image there showed only faint doodle-shaped cut-outs — the "wallpaper doesn't
+  apply" bug — while the doodle stayed visible. `#main` (`data-testid=
+  "conversation-panel-wrapper"`) is the actual wallpaper container; the custom image,
+  colour or gradient now paints there. Every WhatsApp wallpaper layer inside the pane
+  (the masked `conversation-background-*` overlay, `stock-wallpaper-image`,
+  `stock-wallpaper-thumbnail`, `stock-wallpaper-dim`, legacy `data-asset-*` layers) is
+  hidden while a custom background is active, and the popup background report's
+  `layers` line shows how many extra layers were found and hidden. The same selectors
+  now make **Remove doodle wallpaper** work again on current WhatsApp Web.
 - **The background report no longer claims "data-wat-chat-bg was never set" while an
   image is loading.** The report is requested right after pressing Update, before the
   debounced apply pass and the `storage.local` image read finish. The paint host now

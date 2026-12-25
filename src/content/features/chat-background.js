@@ -16,9 +16,20 @@
   const SHARED = window.WAT_SHARED;
   const IMG_PREFIX = "watBg:";
 
-  /** Every kind of WhatsApp wallpaper layer the pane may contain. */
+  /**
+   * Every WhatsApp wallpaper layer stacked in the pane besides the custom paint
+   * host (#main): the doodle overlay (`conversation-background-*`, a masked
+   * low-opacity texture), stock wallpaper image/thumbnail/dim layers, and the
+   * legacy `data-asset-*` wallpapers of older builds.
+   */
   const LAYER_SELECTOR =
-    '[data-testid^="conversation-background"], [data-asset-wallpaper], [data-asset-chat-background]';
+    '[data-testid^="conversation-background"], ' +
+    '[data-testid^="stock-wallpaper"], ' +
+    "[data-asset-wallpaper], " +
+    "[data-asset-chat-background-light], " +
+    "[data-asset-chat-background-dark], " +
+    "[data-asset-chat-background-beige], " +
+    "[data-asset-chat-background]";
 
   /** Cache of decoded image data URLs, so we don't hit storage every pass. */
   const imageCache = new Map();
@@ -165,16 +176,18 @@
     const safeDim = SHARED.clampDim(dim);
     el.setAttribute("data-wat-chat-bg", "1");
 
-    // #main is only the last-resort paint host. The dedicated-layer marker is
-    // reserved for actual wallpaper layers: CSS uses it to hide sibling media,
-    // which must never apply to #main (message images live in there).
+    // In current WhatsApp Web the paint host IS `#main` (the conversation panel
+    // wrapper), the real wallpaper container. The dedicated-layer marker is
+    // reserved for older wallpaper-layer hosts: CSS uses it to hide sibling
+    // media, which must never apply to #main (message images live in there).
     const dedicated =
       (el.id || "") !== "main" && String(el.tagName || "").toLowerCase() !== "main";
     if (dedicated) el.setAttribute("data-wat-bg-wallpaper-off", "1");
 
     // Mark the pane so CSS can hide every OTHER wallpaper layer inside it:
-    // WhatsApp stacks several (colour wash, doodle sheet, per-theme assets)
-    // and leaving a sibling visible shows two wallpapers at once.
+    // WhatsApp stacks several (doodle overlay, stock wallpaper image/thumbnail,
+    // dim layer, legacy theme assets) and leaving one visible shows two
+    // wallpapers at once. With #main as host this marks #main itself.
     const pane = paneRootFor(el);
     if (pane && typeof pane.setAttribute === "function") {
       pane.setAttribute("data-wat-bg-pane", "1");
@@ -301,16 +314,18 @@
         ? host.style.getPropertyValue("--wat-bg-image").trim()
         : "";
 
-      // How many wallpaper layers WhatsApp is stacking in this conversation
-      // pane. The painted host is one of them; the rest are suppressed by CSS
-      // while a custom background is active.
+      // How many of WhatsApp's own wallpaper layers (doodle overlay, stock
+      // wallpaper image/thumbnail/dim, legacy assets) sit in this pane besides
+      // the custom paint host. CSS suppresses all of them while a custom
+      // background is active.
       let layersFound = 0;
       try {
-        layersFound = document.querySelectorAll(LAYER_SELECTOR).length;
+        const nodes = Array.from(document.querySelectorAll(LAYER_SELECTOR));
+        layersFound = nodes.filter((node) => node !== host).length;
       } catch (_) {
         layersFound = 0;
       }
-      const layersHidden = Math.max(0, layersFound - (painted ? 1 : 0));
+      const layersHidden = painted ? layersFound : 0;
 
       // An inline url("data:...") can be megabytes long: report shape, not the payload.
       let imageShape = "none";

@@ -2002,28 +2002,19 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
 function loadChatBackgroundFeature(options = {}) {
   const shared = loadShared();
   const attrs = new Map();
-  const paneAttrs = new Map();
+  // #main is both the paint host and the pane root in current WhatsApp Web.
+  const paneAttrs = attrs;
   const styleProps = new Map();
   /** Deferred reads for the pending-paint test: the first get waits for release(). */
   const pendingGets = [];
   let deferredGetUsed = false;
-  const pane = {
-    setAttribute(k, v) {
-      paneAttrs.set(k, String(v));
-    },
-    getAttribute(k) {
-      return paneAttrs.has(k) ? paneAttrs.get(k) : null;
-    },
-    removeAttribute(k) {
-      paneAttrs.delete(k);
-    },
-  };
   const host = {
-    id: "",
+    id: "main",
     tagName: "DIV",
-    // Keep in sync with LAYER_SELECTOR in src/content/features/chat-background.js.
-    closest: () => pane,
-    parentElement: pane,
+    closest(sel) {
+      return sel === "#main" ? host : null;
+    },
+    parentElement: null,
     style: {
       setProperty(k, v) {
         styleProps.set(k, String(v));
@@ -2050,7 +2041,13 @@ function loadChatBackgroundFeature(options = {}) {
   };
   // Keep in sync with LAYER_SELECTOR in src/content/features/chat-background.js.
   const LAYER_SEL =
-    '[data-testid^="conversation-background"], [data-asset-wallpaper], [data-asset-chat-background]';
+    '[data-testid^="conversation-background"], ' +
+    '[data-testid^="stock-wallpaper"], ' +
+    "[data-asset-wallpaper], " +
+    "[data-asset-chat-background-light], " +
+    "[data-asset-chat-background-dark], " +
+    "[data-asset-chat-background-beige], " +
+    "[data-asset-chat-background]";
   let layers = [];
   const storage = {};
   let currentSettings = shared.clone(shared.DEFAULTS);
@@ -2062,7 +2059,7 @@ function loadChatBackgroundFeature(options = {}) {
       querySelectorAll(sel) {
         if (sel === "[data-wat-chat-bg]") return attrs.has("data-wat-chat-bg") ? [host] : [];
         if (sel === "[data-wat-bg-pane]") {
-          return paneAttrs.has("data-wat-bg-pane") ? [pane] : [];
+          return attrs.has("data-wat-bg-pane") ? [host] : [];
         }
         if (sel === "[data-wat-bg-pending]") {
           return attrs.get("data-wat-bg-pending") === "1" ? [host] : [];
@@ -2253,7 +2250,12 @@ function loadChatBackgroundFeature(options = {}) {
   check(
     "backgrounds: pane marked, extra layers reported",
     [f.paneAttrs.get("data-wat-bg-pane"), report.layersFound, report.layersHidden],
-    ["1", 2, 1]
+    ["1", 2, 2]
+  );
+  check(
+    "backgrounds: #main painted without the layer-only marker",
+    [report.paintHostSelector === "#main", f.attrs.has("data-wat-bg-wallpaper-off")],
+    [true, false]
   );
 
   // Once the same chat is properly JID-identified, the entry is still adopted.

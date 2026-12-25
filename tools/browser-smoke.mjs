@@ -380,7 +380,7 @@ const FIXTURE_HTML = `<!doctype html>
     <div id="app">
       <div id="side"><div role="list"></div></div>
       <div id="grid">
-        <div id="main" data-chat-theme="default">
+        <div id="main" data-testid="conversation-panel-wrapper" data-chat-theme="default">
           <header>
             <div data-testid="conversation-info-header-chat-title"><h1>Alice</h1></div>
             <div class="controls">
@@ -388,9 +388,19 @@ const FIXTURE_HTML = `<!doctype html>
               <button type="button" class="wa-btn">menu</button>
             </div>
           </header>
+          <!-- WhatsApp stacks its own wallpaper layers inside #main. The
+               conversation-background-* element is only the masked doodle
+               overlay (inline mask-image + low opacity), exactly as the real
+               client renders it; stock wallpaper image layers sit beside it. -->
+          <div
+            id="stock-wallpaper"
+            data-testid="stock-wallpaper-image"
+            style="background-image: linear-gradient(#444444, #222222)"
+          ></div>
           <div
             id="chat-wallpaper"
             data-testid="conversation-background-default_chat_wallpaper"
+            style="opacity: 0.1; -webkit-mask-image: url('data:image/svg+xml;base64,PHN2Zy8+'); mask-image: url('data:image/svg+xml;base64,PHN2Zy8+')"
           ></div>
           <div
             id="chat-wallpaper-2"
@@ -901,7 +911,7 @@ async function main() {
       `(() => {
         const row = document.querySelector("#main [data-id]");
         const bubble = document.querySelector("#main [data-id] .message-in");
-        const host = document.getElementById("chat-wallpaper");
+        const host = document.getElementById("main");
         return {
           rowMarginTop: getComputedStyle(row).marginTop,
           bubbleMaxWidth: getComputedStyle(bubble).maxWidth,
@@ -1111,34 +1121,50 @@ async function main() {
       { source: "chat", type: "image", applied: true, imageInStorage: true }
     );
 
-    // WhatsApp stacks several wallpaper layers in the pane; the fixture has
-    // two. Only the painted host may stay visible, otherwise the user sees
-    // their image AND the default wallpaper at once.
+    // WhatsApp stacks its own wallpaper layers inside #main (masked doodle
+    // overlay + stock wallpaper image + dim layer). The custom image paints on
+    // #main itself, and every one of those extra layers must be hidden, or it
+    // masks/covers the image (the "image doesn't show" / "two wallpapers" bug).
     const layerInfo = await evaluate(
       client,
       waSession,
       `(() => {
-        const host = document.getElementById("chat-wallpaper");
+        const main = document.getElementById("main");
         const extra = document.getElementById("chat-wallpaper-2");
+        const layerOpacities = [
+          "chat-wallpaper",
+          "stock-wallpaper"
+        ].map((id) => getComputedStyle(document.getElementById(id)).opacity);
         return {
-          hostPainted: host.getAttribute("data-wat-chat-bg"),
-          paneMarked: document.getElementById("main").getAttribute("data-wat-bg-pane"),
+          hostPainted: main.getAttribute("data-wat-chat-bg"),
+          paneMarked: main.getAttribute("data-wat-bg-pane"),
+          layerOnlyMarker: main.hasAttribute("data-wat-bg-wallpaper-off"),
           extraOpacity: getComputedStyle(extra).opacity,
+          layerOpacities,
           hostHasImage: /data:image\\/jpeg;base64/.test(
-            host.style.getPropertyValue("--wat-bg-image")
-          )
+            main.style.getPropertyValue("--wat-bg-image")
+          ),
+          computedBgHasImage: /url\\("data:image\\/jpeg;base64,/.test(
+            getComputedStyle(main).backgroundImage
+          ),
+          paintedSelectorMatchesMain:
+            main.matches("[data-testid=\\"conversation-panel-wrapper\\"], #main")
         };
       })()`,
       { contextId: waContext }
     );
     check(
-      "background: extra WhatsApp wallpaper layer hidden under custom image",
+      "background: custom image paints on #main and hides WhatsApp's own layers",
       layerInfo,
       {
         hostPainted: "1",
         paneMarked: "1",
+        layerOnlyMarker: false,
         extraOpacity: "0",
+        layerOpacities: ["0", "0"],
         hostHasImage: true,
+        computedBgHasImage: true,
+        paintedSelectorMatchesMain: true,
       }
     );
     await closeTargetQuietly(client, picker.targetId);

@@ -402,7 +402,11 @@ html.wat-oled-dark.wat-black-bubbles {
 
 /* ---- Optional: remove the doodle wallpaper ------------------------------- */
 
+html.wat-oled-dark.wat-no-wallpaper #main [data-testid^="conversation-background"],
 html.wat-oled-dark.wat-no-wallpaper #main [data-asset-wallpaper],
+html.wat-oled-dark.wat-no-wallpaper #main [data-asset-chat-background-light],
+html.wat-oled-dark.wat-no-wallpaper #main [data-asset-chat-background-dark],
+html.wat-oled-dark.wat-no-wallpaper #main [data-asset-chat-background-beige],
 html.wat-oled-dark.wat-no-wallpaper #main [class*="Wallpaper"] {
   background-image: none !important;
   opacity: 0 !important;

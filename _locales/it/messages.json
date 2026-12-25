@@ -189,7 +189,7 @@
     "message": "immagine  $1"
   },
   "popup_bg_report_layers": {
-    "message": "livelli   $1 trovati, $2 nascosti"
+    "message": "livelli   $1 extra trovati, $2 nascosti"
   },
   "popup_bg_report_legacy_source": {
     "message": "origine    voce legacy corrispondente per nome"
@@ -324,7 +324,7 @@
     "message": "Copia report"
   },
   "popup_current_chat": {
-    "message": "Chat attuale"
+    "message": "Sfondo per la chat attuale"
   },
   "popup_custom_backgrounds": {
     "message": "Sfondi personalizzati"
@@ -375,10 +375,10 @@
     "message": "Predefinita"
   },
   "popup_default_background": {
-    "message": "Sfondo predefinito"
+    "message": "Sfondo per tutte le chat (predefinito)"
   },
   "popup_default_background_hint": {
-    "message": "Mostrato nelle chat senza uno sfondo proprio."
+    "message": "Usato solo nelle chat senza uno sfondo proprio; quello della singola chat ha sempre la precedenza."
   },
   "popup_default_bg_applied": {
     "message": "Sfondo predefinito applicato."
