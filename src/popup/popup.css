@@ -45,6 +45,13 @@ body {
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* The persistent picker window is a normal window, not the 372px popup. */
+html.standalone body {
+  width: 100%;
+  height: 100vh;
+  max-height: none;
+}
+
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;

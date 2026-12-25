@@ -3,6 +3,32 @@
 All notable changes to WA Web Tweaks are documented here. The project follows
 semantic versioning for the extension manifest version.
 
+## Unreleased
+
+### Bug fixes
+
+- **"Two wallpapers at once": a chat entry keyed `"default"` collided with the global
+  default.** WhatsApp stamps UI-state attributes (chat theme, wallpaper) on the
+  conversation pane; the chat-identity fallback accepted their values, so a chat
+  without an exposed JID was keyed to the literal string `default`. Its wallpaper then
+  matched every such chat and appeared next to the configured global default as a
+  second wallpaper. UI-state attribute names, generic values (`default`, `main`,
+  `light`/`dark`, …) and wallpaper-asset values (`default_chat_wallpaper`, …) are now
+  rejected as chat keys. Entries already saved under such keys are adopted by their
+  label, and saving again from the popup re-keys them to the correct chat identity.
+- **Every other WhatsApp wallpaper layer is now suppressed while a custom background
+  paints.** The pane is marked from JS and CSS hides all remaining wallpaper layers
+  inside it (colour wash, doodle sheet, sibling theme assets, child media), not just
+  the descendants the old rules covered, so the custom image and WhatsApp's default
+  wallpaper can no longer both be visible. The popup background report gained a
+  `layers` line showing how many layers were found and hidden.
+- **Image file pickers no longer lose their selection in the action popup.** On
+  platforms where opening the native file dialog closes the popup, choosing a wallpaper
+  image (per-chat or global default) or an imported backup never reached the change
+  handler. Those buttons now open the picker in a small persistent extension window with
+  the matching editor focused, so the chosen image is processed and can be applied.
+  The persistent window also locates the WhatsApp tab across browser windows.
+
 ## 0.5.0 — 2026-12-25
 
 ### Features

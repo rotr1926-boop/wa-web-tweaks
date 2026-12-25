@@ -16,6 +16,10 @@
   const SHARED = window.WAT_SHARED;
   const IMG_PREFIX = "watBg:";
 
+  /** Every kind of WhatsApp wallpaper layer the pane may contain. */
+  const LAYER_SELECTOR =
+    '[data-testid^="conversation-background"], [data-asset-wallpaper], [data-asset-chat-background]';
+
   /** Cache of decoded image data URLs, so we don't hit storage every pass. */
   const imageCache = new Map();
 
@@ -81,24 +85,26 @@
 
   /**
    * Find the entry for a chat, including entries saved by older builds under
-   * the contact's display name before the JID was available. The JID entry
-   * always wins; the legacy fallback only applies to non-JID keys whose label
-   * matches the currently open conversation.
+   * the contact's display name before the JID was available, and entries saved
+   * by builds that mis-keyed the chat (e.g. a UI-state value like "default"
+   * instead of the JID or name). Direct key matches always win; the legacy
+   * fallback only adopts entries whose own key is not a JID and whose key OR
+   * label matches the open conversation, so saving again re-keys the entry
+   * to the correct identity.
    */
   function findForChat(items, chat) {
     if (!chat) return null;
     const direct = findItem(items, chat.key);
     if (direct) return direct;
-    if (chat.jid && chat.label) {
-      const norm = NS.util.normaliseLabel(chat.label);
-      if (norm) {
-        const legacy = items.find(
-          (i) => !isJidKey(i.key) && NS.util.normaliseLabel(i.key) === norm
-        );
-        if (legacy) return legacy;
-      }
-    }
-    return null;
+    const norm = chat.label ? NS.util.normaliseLabel(chat.label) : "";
+    if (!norm) return null;
+    const legacy = items.find(
+      (i) =>
+        !isJidKey(i.key) &&
+        (NS.util.normaliseLabel(i.key) === norm ||
+          NS.util.normaliseLabel(i.label) === norm)
+    );
+    return legacy || null;
   }
 
   /**
@@ -127,6 +133,22 @@
       node.style.removeProperty("--wat-bg-color");
       node.style.removeProperty("--wat-bg-size");
     }
+    for (const pane of Array.from(document.querySelectorAll("[data-wat-bg-pane]"))) {
+      pane.removeAttribute("data-wat-bg-pane");
+    }
+  }
+
+  /** The conversation pane root, used to scope wallpaper-layer suppression. */
+  function paneRootFor(el) {
+    try {
+      if (typeof el.closest === "function") {
+        const pane = el.closest("#main");
+        if (pane) return pane;
+      }
+    } catch (_) {
+      /* ignore */
+    }
+    return el.parentElement || null;
   }
 
   function applyItem(el, item, dim, imageUrl) {
@@ -134,7 +156,21 @@
     if (!clean) return;
     const safeDim = SHARED.clampDim(dim);
     el.setAttribute("data-wat-chat-bg", "1");
-    el.setAttribute("data-wat-bg-wallpaper-off", "1");
+
+    // #main is only the last-resort paint host. The dedicated-layer marker is
+    // reserved for actual wallpaper layers: CSS uses it to hide sibling media,
+    // which must never apply to #main (message images live in there).
+    const dedicated =
+      (el.id || "") !== "main" && String(el.tagName || "").toLowerCase() !== "main";
+    if (dedicated) el.setAttribute("data-wat-bg-wallpaper-off", "1");
+
+    // Mark the pane so CSS can hide every OTHER wallpaper layer inside it:
+    // WhatsApp stacks several (colour wash, doodle sheet, per-theme assets)
+    // and leaving a sibling visible shows two wallpapers at once.
+    const pane = paneRootFor(el);
+    if (pane && typeof pane.setAttribute === "function") {
+      pane.setAttribute("data-wat-bg-pane", "1");
+    }
 
     const safeImage = SHARED.sanitizeImageDataUrl(imageUrl);
     if (clean.type === "image" && safeImage) {
@@ -239,9 +275,21 @@
       const match = resolved.item;
 
       const applied = host ? host.getAttribute("data-wat-chat-bg") : null;
+      const painted = applied === "1" || applied === "";
       const inlineImage = host
         ? host.style.getPropertyValue("--wat-bg-image").trim()
         : "";
+
+      // How many wallpaper layers WhatsApp is stacking in this conversation
+      // pane. The painted host is one of them; the rest are suppressed by CSS
+      // while a custom background is active.
+      let layersFound = 0;
+      try {
+        layersFound = document.querySelectorAll(LAYER_SELECTOR).length;
+      } catch (_) {
+        layersFound = 0;
+      }
+      const layersHidden = Math.max(0, layersFound - (painted ? 1 : 0));
 
       // An inline url("data:...") can be megabytes long: report shape, not the payload.
       let imageShape = "none";
@@ -315,7 +363,9 @@
         entryType: match ? match.type : null,
         entryId: match ? match.id : null,
         paintHostSelector: host ? NS.S.whichSelector(NS.S.chatBackground, host) : null,
-        applied: applied === "1" || applied === "",
+        applied: painted,
+        layersFound,
+        layersHidden,
         imageShape,
         imageInStorage: storedOk,
         storedKb: Math.round(storedBytes / 1024),

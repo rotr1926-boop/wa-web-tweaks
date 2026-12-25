@@ -185,6 +185,9 @@
   "popup_bg_report_image": {
     "message": "image     $1"
   },
+  "popup_bg_report_layers": {
+    "message": "layers    $1 found, $2 hidden"
+  },
   "popup_bg_report_legacy_source": {
     "message": "source    legacy name-matched entry"
   },
@@ -814,6 +817,12 @@
   },
   "popup_wide_panel_hint": {
     "message": "Make use of large screens"
+  },
+  "popup_window_picker_image": {
+    "message": "This window stays open while you choose an image. Pick one, then press Apply."
+  },
+  "popup_window_picker_import": {
+    "message": "This window stays open while you choose a backup file."
   },
   "ui_lang": {
     "message": "en"

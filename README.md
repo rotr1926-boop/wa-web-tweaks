@@ -432,19 +432,28 @@ Backgrounds can be a solid colour, a CSS gradient or a raster image, either for 
 conversation or as a global default (`backgrounds.default`) shown in any chat without its
 own entry. A chat-specific entry always wins over the default. The default is kept apart
 from `backgrounds.items` with the fixed id `default` and key `__default__`; its image is
-stored in `storage.local` as `watBg:default`, alongside the per-chat images. The popup's
-**Default background** editor sets or removes it and **Image dimming** controls the dark
-veil that keeps message text readable.
+stored in `storage.local` as `watBg:default`, alongside the per-chat images. Image
+pickers open in a persistent extension window: native file dialogs close the action
+popup on some platforms, which would discard the selection before it can be applied.
+The **Default background** editor sets or removes it and **Image dimming** controls the
+dark veil that keeps message text readable.
 
 Conversations are identified by a stable WhatsApp JID whenever one is available
 (`core/chat-identity.js`), in this order: a JID in the URL, a JID-bearing `data-*`
 attribute on the conversation pane or on a header/contact node, the JID embedded in a
 rendered message's `data-id` (`false_<jid>_<message-id>` or `true_<jid>_<message-id>`), a
 non-JID chat `data-*` attribute, and finally the contact display name from the header.
-JID keys survive contact renames and are shared by backgrounds and deleted-message
-recovery. Entries and recovery caches saved by older builds under the display name are
-still matched and are migrated to the JID when the chat is detected; for backgrounds the
-legacy name match is only a fallback when no JID entry exists.
+Attributes that describe the pane's UI state (chat theme, wallpaper) and generic or
+wallpaper-asset values (`default`, `main`, `default_chat_wallpaper`, …) are never used
+as chat keys: they would collide across chats and with the global default, which showed
+up as two wallpapers at once. JID keys survive contact renames and are shared by
+backgrounds and deleted-message recovery. Entries and recovery caches saved by older
+builds under the display name are still matched and are migrated to the JID when the
+chat is detected; for backgrounds the legacy match also adopts mis-keyed entries by
+their label, and saving again re-keys them. While a custom background is painted, every
+other WhatsApp wallpaper layer in the conversation pane (colour wash, doodle sheet,
+theme assets) is hidden, so only the chosen background is visible; the popup background
+report prints a `layers` line when more than one was found.
 
 Background entries are validated at every boundary (storage load, popup editor, backup
 import and content-script paint): colours must be `#RRGGBB`, gradients must use an allowed

@@ -72,7 +72,7 @@ function bindStaticButtons() {
   $("#btn-copy-diag").addEventListener("click", copyDiagnostics);
   $("#btn-reset").addEventListener("click", resetAll);
   $("#btn-export").addEventListener("click", exportSettings);
-  $("#btn-import").addEventListener("click", () => $("#import-file").click());
+  $("#btn-import").addEventListener("click", () => openFilePicker("#import-file", "import"));
   $("#import-file").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     await importSettings(file);
@@ -94,7 +94,9 @@ function bindStaticButtons() {
   $("#bg-image").addEventListener("change", (e) => onImagePicked(e.target.files[0]));
 
   /* Visible button in front of the hidden input. */
-  $("#btn-bg-image").addEventListener("click", () => $("#bg-image").click());
+  $("#btn-bg-image").addEventListener("click", () =>
+    openFilePicker("#bg-image", "chat-image")
+  );
 
   $("#bg-default-type").addEventListener("change", () => {
     if ($("#bg-default-type").value !== "image") {
@@ -108,10 +110,73 @@ function bindStaticButtons() {
   $("#bg-default-image").addEventListener("change", (e) =>
     onDefaultImagePicked(e.target.files[0])
   );
-  $("#btn-default-bg-image").addEventListener("click", () => $("#bg-default-image").click());
+  $("#btn-default-bg-image").addEventListener("click", () =>
+    openFilePicker("#bg-default-image", "default-image")
+  );
+}
+
+function applyLaunchFocus() {
+  const focus = popupPageParams().get("focus");
+  if (!focus) return;
+  const reveal = (el) => {
+    if (!el) return;
+    if (typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "center" });
+    }
+    if (typeof el.focus === "function") el.focus();
+  };
+
+  if (focus === "chat-image") {
+    const type = $("#bg-type");
+    if (type) {
+      type.value = "image";
+      syncEditor();
+    }
+    setNote(
+      $("#bg-note"),
+      t(
+        "popup_window_picker_image",
+        "This window stays open while you choose an image. Pick one, then press Apply."
+      ),
+      ""
+    );
+    reveal($("#btn-bg-image"));
+    return;
+  }
+  if (focus === "default-image") {
+    const type = $("#bg-default-type");
+    if (type) {
+      type.value = "image";
+      syncDefaultEditor();
+    }
+    setNote(
+      $("#bg-default-note"),
+      t(
+        "popup_window_picker_image",
+        "This window stays open while you choose an image. Pick one, then press Apply."
+      ),
+      ""
+    );
+    reveal($("#btn-default-bg-image"));
+    return;
+  }
+  if (focus === "import") {
+    setNote(
+      $("#backup-note"),
+      t(
+        "popup_window_picker_import",
+        "This window stays open while you choose a backup file."
+      ),
+      ""
+    );
+    reveal($("#btn-import"));
+  }
 }
 
 async function init() {
+  if (isStandaloneWindow() && document.documentElement) {
+    document.documentElement.classList.add("standalone");
+  }
   settings = await readSettings();
   populateControls();
   bindControls();
@@ -125,6 +190,7 @@ async function init() {
   await loadDefaultEditor();
   await detectChat();
   await renderBackgroundStatus();
+  applyLaunchFocus();
 }
 
 init().catch((err) => {

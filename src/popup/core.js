@@ -34,9 +34,89 @@ function setNote(el, text, kind) {
   if (kind) el.classList.add(kind);
 }
 
+function popupPageParams() {
+  try {
+    const search = typeof location !== "undefined" && location ? location.search : "";
+    return new URLSearchParams(search || "");
+  } catch (_) {
+    return new URLSearchParams("");
+  }
+}
+
+function isStandaloneWindow() {
+  return popupPageParams().get("standalone") === "1";
+}
+
+function popupPageUrl(params) {
+  const path =
+    chrome.runtime && typeof chrome.runtime.getURL === "function"
+      ? chrome.runtime.getURL("src/popup/popup.html")
+      : "src/popup/popup.html";
+  const query = new URLSearchParams(params).toString();
+  return query ? `${path}?${query}` : path;
+}
+
 async function activeTab() {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tabs && tabs[0] ? tabs[0] : null;
+  let own = null;
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    own = tabs && tabs[0] ? tabs[0] : null;
+  } catch (_) {
+    own = null;
+  }
+  if (!isStandaloneWindow()) return own;
+
+  // The permanent picker window is itself the active tab in currentWindow,
+  // so find the WhatsApp tab in the user's normal browser window instead.
+  try {
+    const waTabs = await chrome.tabs.query({ url: "https://web.whatsapp.com/*" });
+    if (waTabs && waTabs.length) {
+      const active = waTabs.filter((tab) => tab.active);
+      const pool = active.length ? active : waTabs;
+      pool.sort(
+        (a, b) => (Number(b.lastAccessed) || 0) - (Number(a.lastAccessed) || 0)
+      );
+      return pool[0];
+    }
+  } catch (_) {
+    /* fall back to the active tab */
+  }
+  return own;
+}
+
+/**
+ * Open a file picker from a persistent extension window.
+ *
+ * Action popups are destroyed as soon as the native file dialog takes focus on
+ * several platforms (notably Linux), so the change event never arrives and the
+ * chosen file is lost. A standalone extension window survives the dialog.
+ */
+function openFilePicker(selector, focus) {
+  const input = $(selector);
+  if (!input) return;
+  if (isStandaloneWindow()) {
+    input.click();
+    return;
+  }
+  const fallback = () => {
+    try {
+      input.click();
+    } catch (_) {
+      /* ignore */
+    }
+  };
+  try {
+    const opened = chrome.windows.create({
+      url: popupPageUrl({ standalone: "1", focus }),
+      type: "popup",
+      width: 400,
+      height: 700,
+      focused: true,
+    });
+    if (opened && typeof opened.catch === "function") opened.catch(fallback);
+  } catch (_) {
+    fallback();
+  }
 }
 
 /** Send a message to the content script, or resolve null if it is not there. */

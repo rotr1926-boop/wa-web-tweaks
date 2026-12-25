@@ -185,6 +185,9 @@
   "popup_bg_report_image": {
     "message": "immagine  $1"
   },
+  "popup_bg_report_layers": {
+    "message": "livelli   $1 trovati, $2 nascosti"
+  },
   "popup_bg_report_legacy_source": {
     "message": "origine    voce legacy corrispondente per nome"
   },
@@ -814,6 +817,12 @@
   },
   "popup_wide_panel_hint": {
     "message": "Sfrutta gli schermi grandi"
+  },
+  "popup_window_picker_image": {
+    "message": "Questa finestra resta aperta mentre scegli un'immagine. Scegline una, poi premi Applica."
+  },
+  "popup_window_picker_import": {
+    "message": "Questa finestra resta aperta mentre scegli un file di backup."
   },
   "ui_lang": {
     "message": "it"

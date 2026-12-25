@@ -928,12 +928,20 @@ function fakeEl(tag) {
     children: [],
     listeners: {},
     classList: {
-      add() {},
-      remove() {},
-      contains() {
-        return false;
+      _set: new Set(),
+      add(...names) {
+        for (const name of names) this._set.add(name);
       },
-      toggle() {},
+      remove(...names) {
+        for (const name of names) this._set.delete(name);
+      },
+      contains(name) {
+        return this._set.has(name);
+      },
+      toggle(name) {
+        if (this._set.has(name)) this._set.delete(name);
+        else this._set.add(name);
+      },
     },
     append(...nodes) {
       this.children.push(...nodes);
@@ -952,12 +960,26 @@ function fakeEl(tag) {
       return null;
     },
     remove() {},
-    click() {},
+    click() {
+      this.clicks = (this.clicks || 0) + 1;
+    },
+    focus() {
+      this.focused = true;
+    },
+    scrollIntoView() {
+      this.scrolled = true;
+    },
     select() {},
   };
 }
 
-function popupSandbox({ controls = [], extraScripts = [], initialStored = {} } = {}) {
+function popupSandbox({
+  controls = [],
+  extraScripts = [],
+  initialStored = {},
+  search = "",
+  tabResponder = null,
+} = {}) {
   const els = new Map();
   const getEl = (sel) => {
     if (!els.has(sel)) els.set(sel, fakeEl(sel));
@@ -969,6 +991,8 @@ function popupSandbox({ controls = [], extraScripts = [], initialStored = {} } =
   const sessionRemoved = [];
   const runtimeMessages = [];
   const tabMessages = [];
+  const windowCalls = [];
+  const documentElement = fakeEl("html");
   let tabs = [];
   let stored = initialStored;
   let mediaStats = { ok: true, count: 2, bytes: 2048 };
@@ -977,10 +1001,13 @@ function popupSandbox({ controls = [], extraScripts = [], initialStored = {} } =
     console,
     Blob: globalThis.Blob,
     URL,
+    URLSearchParams,
+    location: { search },
     setTimeout,
     clearTimeout,
     navigator: { clipboard: { writeText: async () => {} } },
     document: {
+      documentElement,
       querySelector: getEl,
       querySelectorAll: (sel) => {
         if (sel === "[data-setting]") return controls;
@@ -1013,17 +1040,25 @@ function popupSandbox({ controls = [], extraScripts = [], initialStored = {} } =
       query: async () => tabs,
       sendMessage: async (tabId, msg) => {
         tabMessages.push({ tabId, msg });
+        if (tabResponder) return tabResponder(msg);
         return msg.type === "media-clear" ? { ok: true } : null;
       },
     },
     runtime: {
       getManifest: () => ({ version: "0.5.0" }),
+      getURL: (path) => `chrome-extension://testext/${path}`,
       sendMessage: async (msg) => {
         runtimeMessages.push(msg);
         if (msg.type === "wat-media-stats") return mediaStats;
         if (msg.type === "wat-media-clear") return { ok: true };
         if (msg.type === "wat-media-prune") return { ok: true };
         return null;
+      },
+    },
+    windows: {
+      create: async (opts) => {
+        windowCalls.push(opts);
+        return { id: 1 };
       },
     },
     storage: {
@@ -1063,12 +1098,14 @@ function popupSandbox({ controls = [], extraScripts = [], initialStored = {} } =
   return {
     ctx,
     els,
+    documentElement,
     syncWrites,
     localWrites,
     localRemoved,
     sessionRemoved,
     runtimeMessages,
     tabMessages,
+    windowCalls,
     setTabs: (next) => {
       tabs = next;
     },
@@ -1900,6 +1937,36 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
     source: "attr:data-chat-id",
   });
 
+  // Current clients stamp UI state on the pane, e.g. data-chat-theme="default".
+  // Those values must never become the chat key: they collide across chats and
+  // with the global default background ("two wallpapers" bug).
+  const themeMain = identityNode({
+    attrs: { "data-chat-theme": "default" },
+    childrenBySelector: { "[data-id]": [] },
+  });
+  const fromTheme = loadChatIdentity({ main: themeMain, header: bobHeader });
+  check("chat identity: UI-state attribute ignored", fromTheme.chat.identify(), {
+    key: "Bob",
+    jid: null,
+    label: "Bob",
+    source: "header",
+  });
+
+  const genericMain = identityNode({
+    attrs: {
+      "data-chat-ref": "default",
+      "data-conversation-surface": "default_chat_wallpaper",
+    },
+    childrenBySelector: { "[data-id]": [] },
+  });
+  const fromGeneric = loadChatIdentity({ main: genericMain, header: bobHeader });
+  check("chat identity: generic / wallpaper values rejected", fromGeneric.chat.identify(), {
+    key: "Bob",
+    jid: null,
+    label: "Bob",
+    source: "header",
+  });
+
   const nameMain = identityNode({ childrenBySelector: { "[data-id]": [] } });
   const fromHeader = loadChatIdentity({ main: nameMain, header: bobHeader });
   check("chat identity: header name fallback", fromHeader.chat.identify(), {
@@ -1935,8 +2002,25 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
 function loadChatBackgroundFeature() {
   const shared = loadShared();
   const attrs = new Map();
+  const paneAttrs = new Map();
   const styleProps = new Map();
+  const pane = {
+    setAttribute(k, v) {
+      paneAttrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return paneAttrs.has(k) ? paneAttrs.get(k) : null;
+    },
+    removeAttribute(k) {
+      paneAttrs.delete(k);
+    },
+  };
   const host = {
+    id: "",
+    tagName: "DIV",
+    // Keep in sync with LAYER_SELECTOR in src/content/features/chat-background.js.
+    closest: () => pane,
+    parentElement: pane,
     style: {
       setProperty(k, v) {
         styleProps.set(k, String(v));
@@ -1961,6 +2045,10 @@ function loadChatBackgroundFeature() {
       return true;
     },
   };
+  // Keep in sync with LAYER_SELECTOR in src/content/features/chat-background.js.
+  const LAYER_SEL =
+    '[data-testid^="conversation-background"], [data-asset-wallpaper], [data-asset-chat-background]';
+  let layers = [];
   const storage = {};
   let currentSettings = shared.clone(shared.DEFAULTS);
   let currentChat = null;
@@ -1970,6 +2058,10 @@ function loadChatBackgroundFeature() {
     document: {
       querySelectorAll(sel) {
         if (sel === "[data-wat-chat-bg]") return attrs.has("data-wat-chat-bg") ? [host] : [];
+        if (sel === "[data-wat-bg-pane]") {
+          return paneAttrs.has("data-wat-bg-pane") ? [pane] : [];
+        }
+        if (sel === LAYER_SEL) return layers;
         return [];
       },
     },
@@ -2029,10 +2121,14 @@ function loadChatBackgroundFeature() {
     NS: sandbox.WAT,
     spec: () => spec,
     attrs,
+    paneAttrs,
     styleProps,
     storage,
     setChat(chat) {
       currentChat = chat;
+    },
+    setLayers(next) {
+      layers = next;
     },
     setBackgrounds(backgrounds) {
       currentSettings = shared.merge(shared.DEFAULTS, { backgrounds });
@@ -2111,6 +2207,74 @@ function loadChatBackgroundFeature() {
   check(
     "backgrounds: disabled clears painted background",
     [f.attrs.has("data-wat-chat-bg"), f.styleProps.has("--wat-bg-color")],
+    [false, false]
+  );
+}
+
+/* ---- mis-keyed entries, legacy label adoption, layer suppression ------- */
+
+{
+  const f = loadChatBackgroundFeature();
+
+  // The reported live case: a chat entry saved with the UI-state value
+  // "default" as its key (label "amore"), while a global default background
+  // also exists. Both wallpapers looked configured at once.
+  f.setChat({ key: "amore", jid: null, label: "amore", source: "header" });
+  f.setLayers([{}, {}]);
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: { type: "color", value: "#112233", fit: "cover", at: 1 },
+    items: [
+      { id: "bad1", key: "default", label: "amore", type: "color", value: "#00ff00", fit: "cover", at: 4 },
+    ],
+  });
+  let report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: mis-keyed entry adopted by label",
+    [report.entryFound, report.entrySource, report.entryId, report.defaultUsed],
+    [true, "legacy", "bad1", false]
+  );
+  check(
+    "backgrounds: pane marked, extra layers reported",
+    [f.paneAttrs.get("data-wat-bg-pane"), report.layersFound, report.layersHidden],
+    ["1", 2, 1]
+  );
+
+  // Once the same chat is properly JID-identified, the entry is still adopted.
+  f.setChat({
+    key: "15551234567@c.us",
+    jid: "15551234567@c.us",
+    label: "amore",
+    source: "message-data-id",
+  });
+  report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: JID chat adopts mis-keyed entry by label",
+    [report.entrySource, report.entryId],
+    ["legacy", "bad1"]
+  );
+
+  // A JID-keyed entry is never stolen through label matching.
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: { type: "color", value: "#112233", fit: "cover", at: 1 },
+    items: [
+      { id: "jid1", key: "111@c.us", label: "amore", type: "color", value: "#0000aa", fit: "cover", at: 6 },
+    ],
+  });
+  report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: JID entry not stolen by label",
+    [report.entrySource, report.entryId, report.defaultUsed],
+    ["default", "default", true]
+  );
+
+  f.setBackgrounds({ enabled: false, items: [] });
+  check(
+    "backgrounds: pane marker cleared with the background",
+    [f.attrs.has("data-wat-chat-bg"), f.paneAttrs.has("data-wat-bg-pane")],
     [false, false]
   );
 }
@@ -2217,6 +2381,144 @@ function loadChatBackgroundFeature() {
     "popup default background: image removed and note shown",
     [p.localRemoved.includes("watBg:default"), p.getEl("#bg-default-note").textContent],
     [true, "Default background removed."]
+  );
+}
+
+/* ---- popup adopts and re-keys mis-keyed background entries ------------- */
+
+{
+  const chat = { key: "amore", jid: null, label: "amore", source: "header" };
+  const p = popupSandbox({
+    extraScripts: ["src/popup/popup.js"],
+    initialStored: {
+      settings: {
+        backgrounds: {
+          enabled: true,
+          items: [
+            {
+              id: "bg-x",
+              key: "default",
+              label: "amore",
+              type: "color",
+              value: "#123456",
+              fit: "cover",
+              at: 5,
+            },
+          ],
+        },
+      },
+    },
+    tabResponder: (msg) => (msg.type === "identify-chat" ? { ok: true, chat } : null),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  p.setTabs([{ id: 9 }]);
+
+  const detectChat = vm.runInContext("detectChat", p.ctx);
+  await detectChat();
+  check(
+    "popup backgrounds: mis-keyed entry adopted on detect",
+    [vm.runInContext("editingId", p.ctx), p.getEl("#bg-chat-key").textContent],
+    ["bg-x", "amore"]
+  );
+
+  const saveBackground = vm.runInContext("saveBackground", p.ctx);
+  await saveBackground();
+  const items = p.getStored().settings.backgrounds.items;
+  check(
+    "popup backgrounds: save re-keys the adopted entry",
+    items.map((i) => [i.id, i.key, i.label, i.type, i.value]),
+    [["bg-x", "amore", "amore", "color", "#123456"]]
+  );
+}
+
+/* ---- popup file pickers survive focus changes ------------------------ */
+
+{
+  const p = popupSandbox({ extraScripts: ["src/popup/popup.js"] });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const click = async (sel) => {
+    const el = p.getEl(sel);
+    const handler = el.listeners.click && el.listeners.click[0];
+    if (typeof handler !== "function") throw new Error(`no click handler for ${sel}`);
+    await handler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  await click("#btn-bg-image");
+  await click("#btn-default-bg-image");
+  await click("#btn-import");
+  check(
+    "popup picker: action popup opens persistent window per file input",
+    p.windowCalls.map((call) => [call.type, call.url]),
+    [
+      [
+        "popup",
+        "chrome-extension://testext/src/popup/popup.html?standalone=1&focus=chat-image",
+      ],
+      [
+        "popup",
+        "chrome-extension://testext/src/popup/popup.html?standalone=1&focus=default-image",
+      ],
+      [
+        "popup",
+        "chrome-extension://testext/src/popup/popup.html?standalone=1&focus=import",
+      ],
+    ]
+  );
+  check(
+    "popup picker: persistent window sizing is fixed",
+    p.windowCalls.map((call) => [call.width, call.height, call.focused]),
+    [
+      [400, 700, true],
+      [400, 700, true],
+      [400, 700, true],
+    ]
+  );
+
+  const chat = popupSandbox({
+    extraScripts: ["src/popup/popup.js"],
+    search: "?standalone=1&focus=chat-image",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  check(
+    "popup picker: chat image window opens editor in image mode",
+    {
+      standalone: chat.documentElement.classList.contains("standalone"),
+      type: chat.getEl("#bg-type").value,
+      note: chat.getEl("#bg-note").textContent,
+    },
+    {
+      standalone: true,
+      type: "image",
+      note: "This window stays open while you choose an image. Pick one, then press Apply.",
+    }
+  );
+
+  const fileInput = chat.getEl("#bg-image");
+  const btn = chat.getEl("#btn-bg-image");
+  await btn.listeners.click[0]();
+  check(
+    "popup picker: standalone choose button triggers input directly",
+    [fileInput.clicks, chat.windowCalls.length],
+    [1, 0]
+  );
+
+  const def = popupSandbox({
+    extraScripts: ["src/popup/popup.js"],
+    search: "?standalone=1&focus=default-image",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  check(
+    "popup picker: default wallpaper window opens editor in image mode",
+    {
+      type: def.getEl("#bg-default-type").value,
+      note: def.getEl("#bg-default-note").textContent,
+    },
+    {
+      type: "image",
+      note: "This window stays open while you choose an image. Pick one, then press Apply.",
+    }
   );
 }
 

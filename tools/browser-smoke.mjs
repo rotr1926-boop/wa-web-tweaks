@@ -380,7 +380,7 @@ const FIXTURE_HTML = `<!doctype html>
     <div id="app">
       <div id="side"><div role="list"></div></div>
       <div id="grid">
-        <div id="main">
+        <div id="main" data-chat-theme="default">
           <header>
             <div data-testid="conversation-info-header-chat-title"><h1>Alice</h1></div>
             <div class="controls">
@@ -391,6 +391,11 @@ const FIXTURE_HTML = `<!doctype html>
           <div
             id="chat-wallpaper"
             data-testid="conversation-background-default_chat_wallpaper"
+          ></div>
+          <div
+            id="chat-wallpaper-2"
+            data-testid="conversation-background-solid_color_layer"
+            style="background-color: #bada55"
           ></div>
           <div id="message-log" role="log">
             <div data-id="${MSG_A}" class="message-row">
@@ -972,6 +977,201 @@ async function main() {
       { color: "#123456", attr: "1" }
     );
 
+    /* ---- persistent picker window for file inputs ---------------------- */
+
+    const picker = await openPage(
+      client,
+      `chrome-extension://${extensionId}/src/popup/popup.html?standalone=1&focus=chat-image`
+    );
+    const pickerSession = picker.sessionId;
+    await waitFor(client, pickerSession, POPUP_READY, Boolean, {
+      timeout: 15000,
+      label: "picker window init",
+    });
+    const pickerInfo = await evaluate(
+      client,
+      pickerSession,
+      `(() => ({
+        standalone: document.documentElement.classList.contains("standalone"),
+        type: document.querySelector("#bg-type").value,
+        note: document.querySelector("#bg-note").textContent,
+        chat: document.querySelector("#bg-chat-name").textContent,
+        focused: document.activeElement ? document.activeElement.id : "",
+        saveDisabled: document.querySelector("#btn-bg-save").disabled
+      }))()`
+    );
+    check(
+      "picker: standalone window focuses chat background editor",
+      pickerInfo,
+      {
+        standalone: true,
+        type: "image",
+        note: "This window stays open while you choose an image. Pick one, then press Apply.",
+        chat: "Alice",
+        focused: "btn-bg-image",
+        saveDisabled: false,
+      }
+    );
+
+    // Simulate choosing a real image file in the standalone window.
+    await client.send("DOM.enable", {}, pickerSession);
+    const pickerDoc = await client.send("DOM.getDocument", { depth: 0 }, pickerSession);
+    const fileInput = await client.send(
+      "DOM.querySelector",
+      { nodeId: pickerDoc.root.nodeId, selector: "#bg-image" },
+      pickerSession
+    );
+    await client.send(
+      "DOM.setFileInputFiles",
+      {
+        nodeId: fileInput.nodeId,
+        files: [join(ROOT, "src/assets/icons/icon-16.png")],
+      },
+      pickerSession
+    );
+    await evaluate(
+      client,
+      pickerSession,
+      `(() => {
+        const input = document.querySelector("#bg-image");
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      })()`
+    );
+    const imageReady = await waitFor(
+      client,
+      pickerSession,
+      `({
+        name: document.querySelector("#bg-image-name").textContent,
+        note: document.querySelector("#bg-note").textContent
+      })`,
+      (v) => v && /icon-16\.png/.test(v.name) && /Image ready/.test(v.note),
+      { timeout: 5000, label: "chosen image downscaled" }
+    );
+    check(
+      "picker: chosen image processed in persistent window",
+      {
+        name: /icon-16\.png/.test(imageReady.name),
+        note: /Image ready/.test(imageReady.note),
+      },
+      { name: true, note: true }
+    );
+
+    await evaluate(
+      client,
+      pickerSession,
+      `(() => { document.querySelector("#btn-bg-save").click(); return true; })()`
+    );
+    const chatBgStored = await waitStorage(
+      client,
+      pickerSession,
+      (s) =>
+        s.backgrounds &&
+        Array.isArray(s.backgrounds.items) &&
+        s.backgrounds.items.some((item) => item.key === CHAT_JID && item.type === "image"),
+      "chat background image"
+    );
+    const chatBgId = chatBgStored.backgrounds.items.find((item) => item.key === CHAT_JID).id;
+    const storedImage = await evaluate(
+      client,
+      pickerSession,
+      `(async () => {
+        const got = await chrome.storage.local.get(${JSON.stringify("watBg:")} + ${JSON.stringify(chatBgId)});
+        const value = got[${JSON.stringify("watBg:")} + ${JSON.stringify(chatBgId)}] || "";
+        return { kind: String(value).slice(0, 23), length: value.length };
+      })()`
+    );
+    check(
+      "picker: chat image stored and painted on fixture chat",
+      {
+        localImage: storedImage.kind === "data:image/jpeg;base64," && storedImage.length > 100,
+      },
+      { localImage: true }
+    );
+    const pickerProbe = await waitFor(
+      client,
+      waSession,
+      `window.WAT.backgrounds.probe()`,
+      (v) =>
+        v &&
+        v.entrySource === "chat" &&
+        v.entryType === "image" &&
+        v.applied === true &&
+        v.imageInStorage === true,
+      { timeout: 5000, label: "picked image painted", contextId: waContext }
+    );
+    check(
+      "picker: chat image applied live to WhatsApp page",
+      {
+        source: pickerProbe.entrySource,
+        type: pickerProbe.entryType,
+        applied: pickerProbe.applied,
+        imageInStorage: pickerProbe.imageInStorage,
+      },
+      { source: "chat", type: "image", applied: true, imageInStorage: true }
+    );
+
+    // WhatsApp stacks several wallpaper layers in the pane; the fixture has
+    // two. Only the painted host may stay visible, otherwise the user sees
+    // their image AND the default wallpaper at once.
+    const layerInfo = await evaluate(
+      client,
+      waSession,
+      `(() => {
+        const host = document.getElementById("chat-wallpaper");
+        const extra = document.getElementById("chat-wallpaper-2");
+        return {
+          hostPainted: host.getAttribute("data-wat-chat-bg"),
+          paneMarked: document.getElementById("main").getAttribute("data-wat-bg-pane"),
+          extraOpacity: getComputedStyle(extra).opacity,
+          hostHasImage: /data:image\\/jpeg;base64/.test(
+            host.style.getPropertyValue("--wat-bg-image")
+          )
+        };
+      })()`,
+      { contextId: waContext }
+    );
+    check(
+      "background: extra WhatsApp wallpaper layer hidden under custom image",
+      layerInfo,
+      {
+        hostPainted: "1",
+        paneMarked: "1",
+        extraOpacity: "0",
+        hostHasImage: true,
+      }
+    );
+    await closeTargetQuietly(client, picker.targetId);
+
+    const defaultPicker = await openPage(
+      client,
+      `chrome-extension://${extensionId}/src/popup/popup.html?standalone=1&focus=default-image`
+    );
+    const defaultPickerSession = defaultPicker.sessionId;
+    await waitFor(client, defaultPickerSession, POPUP_READY, Boolean, {
+      timeout: 15000,
+      label: "default picker window init",
+    });
+    const defaultPickerInfo = await evaluate(
+      client,
+      defaultPickerSession,
+      `(() => ({
+        type: document.querySelector("#bg-default-type").value,
+        note: document.querySelector("#bg-default-note").textContent,
+        focused: document.activeElement ? document.activeElement.id : ""
+      }))()`
+    );
+    check(
+      "picker: default wallpaper editor opens image chooser window",
+      defaultPickerInfo,
+      {
+        type: "image",
+        note: "This window stays open while you choose an image. Pick one, then press Apply.",
+        focused: "btn-default-bg-image",
+      }
+    );
+    await closeTargetQuietly(client, defaultPicker.targetId);
+
     /* ---- deleted-message recovery -------------------------------------- */
 
     const mutated = await evaluate(
@@ -1224,6 +1424,32 @@ async function main() {
         clearOk: true,
       }
     );
+
+    /* ---- button opens the persistent picker window through chrome.windows ---- */
+
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector("#btn-bg-image").click(); return true; })()`
+    );
+    let pickerTarget = null;
+    const pickerDeadline = Date.now() + 5000;
+    while (Date.now() < pickerDeadline) {
+      const { targetInfos } = await client.send("Target.getTargets");
+      pickerTarget = targetInfos.find((t) =>
+        String(t.url || "").includes(
+          "/src/popup/popup.html?standalone=1&focus=chat-image"
+        )
+      );
+      if (pickerTarget) break;
+      await sleep(100);
+    }
+    check(
+      "popup picker: choose button opens persistent extension window",
+      Boolean(pickerTarget),
+      true
+    );
+    if (pickerTarget) await closeTargetQuietly(client, pickerTarget.targetId);
   } catch (err) {
     failed++;
     console.error(`FAIL  browser smoke aborted: ${err && err.message ? err.message : err}`);

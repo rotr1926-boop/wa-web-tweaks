@@ -19,20 +19,24 @@ function normaliseLabel(value) {
 
 /**
  * Find the background entry for the active chat, including legacy entries saved
- * under the old display-name key before the JID was available. The JID entry
- * always wins over the legacy fallback.
+ * under the old display-name key before the JID was available, and entries
+ * saved by builds that mis-keyed the chat (e.g. the UI-state value "default").
+ * A direct key match always wins; otherwise a non-JID entry whose key or label
+ * matches the chat is adopted, so pressing Apply/Update re-keys it correctly.
  */
 function findChatBackground(chat) {
   if (!chat) return null;
   const items = (settings.backgrounds && settings.backgrounds.items) || [];
   const direct = items.find((i) => i.key === chat.key);
   if (direct) return direct;
-  const hasJid = !!(chat.jid || isJidKey(chat.key));
-  if (!hasJid || !chat.label) return null;
   const norm = normaliseLabel(chat.label);
   if (!norm) return null;
   return (
-    items.find((i) => !isJidKey(i.key) && normaliseLabel(i.key) === norm) || null
+    items.find(
+      (i) =>
+        !isJidKey(i.key) &&
+        (normaliseLabel(i.key) === norm || normaliseLabel(i.label) === norm)
+    ) || null
   );
 }
 
@@ -300,6 +304,14 @@ async function renderBackgroundStatus() {
       r.applied ? t("popup_bg_report_yes", "yes") : t("popup_bg_report_no", "no"),
     ])
   );
+  if (r.layersFound > 1) {
+    add(
+      t("popup_bg_report_layers", "layers    $1 found, $2 hidden", [
+        r.layersFound,
+        r.layersHidden,
+      ])
+    );
+  }
   if (r.entryType === "image") {
     const imageState = r.imageInStorage
       ? t("popup_bg_report_stored", "stored, $1 KB", [r.storedKb])

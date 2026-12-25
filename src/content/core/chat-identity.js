@@ -32,6 +32,21 @@
   const DATA_ID_JID_RE = new RegExp("^(?:true|false)_(" + JID_PATTERN + ")_", "i");
   const JID_TOKEN_RE = new RegExp("(?:^|[^0-9A-Za-z.+:-])(" + JID_PATTERN + ")", "i");
 
+  /**
+   * data-* attribute NAMES that describe the pane's UI state, never the chat.
+   * Current clients stamp e.g. `data-chat-theme="default"` on the conversation
+   * pane; treating that value as a chat key keyed every theme-default chat to
+   * one shared "default" entry, so one chat's wallpaper appeared everywhere
+   * (and alongside the global default looked like "two wallpapers").
+   */
+  const UI_STATE_ATTR_RE =
+    /(theme|wallpaper|background|color|mode|state|status|tab|fade|anim|transition|icon)/i;
+  /** Values that identify the pane or its decoration, not a conversation. */
+  const GENERIC_CHAT_VALUE_RE =
+    /^(chat|chat-list|conversation|conversations|main|panel|default|__default__|true|false|light|dark|none|null|undefined|loading|ready|open|closed)$/i;
+  /** Values naming a wallpaper/theme asset, e.g. "default_chat_wallpaper". */
+  const WALLPAPER_VALUE_RE = /(?:^|_)(?:wallpaper|theme|background|doodle)(?:_|$)/i;
+
   function cleanJid(value) {
     const s = typeof value === "string" ? value.trim() : "";
     if (!s) return null;
@@ -205,18 +220,20 @@
       }
 
       // Any data-* attribute on the pane that looks like a chat id. Generic
-      // values ("chat-list", "conversation") are rejected: they identify the
-      // pane type, not the chat, and used to collapse every conversation into
+      // values ("chat-list", "conversation", "default") and UI-state attributes
+      // (chat theme, wallpaper) are rejected: they identify the pane or its
+      // decoration, not the chat, and used to collapse every conversation into
       // one cache key.
       const main = NS.S.pick(NS.S.main);
       if (main) {
         for (const attr of main.attributes) {
           if (!attr.name.startsWith("data-")) continue;
+          if (UI_STATE_ATTR_RE.test(attr.name)) continue;
           const value = String(attr.value || "").trim();
           if (!value || value.length > 120) continue;
+          if (GENERIC_CHAT_VALUE_RE.test(value) || WALLPAPER_VALUE_RE.test(value)) continue;
           const nameLooksRelevant = /(chat|jid|wid|conversation)/i.test(attr.name);
-          const generic = /^(chat|chat-list|conversation|true|false)$/i.test(value);
-          if (nameLooksRelevant && !generic) {
+          if (nameLooksRelevant) {
             return {
               key: value,
               jid: null,
