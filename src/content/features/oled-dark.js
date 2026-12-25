@@ -131,6 +131,90 @@
     }
   }
 
+  /* ---- custom palette ------------------------------------------------------
+     When dark.palette === "custom" the chosen six colours are written as CSS
+     custom properties on <html>; oled-dark.css maps WhatsApp's legacy and WDS
+     tokens onto them (deriving hover/border shades with color-mix). Also
+     computes the RGB triplets WhatsApp uses in rgba(var(--...-RGB), a) and a
+     readable text colour for content placed on the accent. */
+
+  const CUSTOM_VARS = [
+    "--wat-p-bg",
+    "--wat-p-surface",
+    "--wat-p-text",
+    "--wat-p-accent",
+    "--wat-p-bubble-out",
+    "--wat-p-bubble-in",
+    "--wat-p-on-accent",
+    "--wat-p-bg-rgb",
+    "--wat-p-surface-rgb",
+    "--wat-p-text-rgb",
+    "--wat-p-accent-rgb",
+    "--wat-p-bubble-out-rgb",
+    "--wat-p-bubble-in-rgb",
+  ];
+
+  /* Fallback palette if WAT_SHARED is unavailable (defensive only). */
+  const CUSTOM_FALLBACK = {
+    bg: "#000000",
+    surface: "#0d0d0d",
+    text: "#e4e4e4",
+    accent: "#25d366",
+    bubbleOut: "#0a4d40",
+    bubbleIn: "#0d0d0d",
+  };
+
+  function hexRgb(hex) {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ""));
+    if (!m) return [0, 0, 0];
+    return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+  }
+
+  function rgbTriplet(hex) {
+    return hexRgb(hex).join(", ");
+  }
+
+  /** Black or white, whichever contrasts more with `hex`. */
+  function contrastText(hex) {
+    const [r, g, b] = hexRgb(hex).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return lum > 0.45 ? "#000000" : "#ffffff";
+  }
+
+  function applyCustomPalette(root, dark) {
+    if (!root || !root.style || typeof root.style.setProperty !== "function") return;
+    const custom =
+      window.WAT_SHARED && typeof window.WAT_SHARED.sanitizePaletteCustom === "function"
+        ? window.WAT_SHARED.sanitizePaletteCustom(dark.custom)
+        : CUSTOM_FALLBACK;
+    const values = {
+      "--wat-p-bg": custom.bg,
+      "--wat-p-surface": custom.surface,
+      "--wat-p-text": custom.text,
+      "--wat-p-accent": custom.accent,
+      "--wat-p-bubble-out": custom.bubbleOut,
+      "--wat-p-bubble-in": custom.bubbleIn,
+      "--wat-p-on-accent": contrastText(custom.accent),
+      "--wat-p-bg-rgb": rgbTriplet(custom.bg),
+      "--wat-p-surface-rgb": rgbTriplet(custom.surface),
+      "--wat-p-text-rgb": rgbTriplet(custom.text),
+      "--wat-p-accent-rgb": rgbTriplet(custom.accent),
+      "--wat-p-bubble-out-rgb": rgbTriplet(custom.bubbleOut),
+      "--wat-p-bubble-in-rgb": rgbTriplet(custom.bubbleIn),
+    };
+    for (const [name, value] of Object.entries(values)) {
+      root.style.setProperty(name, value);
+    }
+  }
+
+  function clearCustomPalette(root) {
+    if (!root || !root.style || typeof root.style.removeProperty !== "function") return;
+    for (const name of CUSTOM_VARS) root.style.removeProperty(name);
+  }
+
   function themeRoots() {
     // documentElement/body plus any .color-refresh wrapper, including ones React
     // created since the last pass.
@@ -159,16 +243,28 @@
 
     util.setClass(root, NS.ROOT_CLASS, dark.enabled);
 
+    const isCustom = dark.enabled && dark.palette === "custom";
     if (dark.enabled) {
       util.setClass(root, "wat-soft-dark", dark.palette === "soft");
-      util.setClass(root, "wat-black-bubbles", !!dark.blackBubbles);
+      util.setClass(root, "wat-custom-palette", isCustom);
+      // A custom palette owns the bubble colours, so the "pure black bubbles"
+      // class must not flatten them to black when the user picked red/etc.
+      util.setClass(root, "wat-black-bubbles", !!dark.blackBubbles && !isCustom);
       util.setClass(root, "wat-no-wallpaper", !!dark.removeWallpaper);
       util.setClass(root, "wat-round-avatars", !!dark.roundAvatars);
     } else {
-      for (const c of ["wat-soft-dark", "wat-black-bubbles", "wat-no-wallpaper", "wat-round-avatars"]) {
+      for (const c of [
+        "wat-soft-dark",
+        "wat-custom-palette",
+        "wat-black-bubbles",
+        "wat-no-wallpaper",
+        "wat-round-avatars",
+      ]) {
         root.classList.remove(c);
       }
     }
+    if (isCustom) applyCustomPalette(root, dark);
+    else clearCustomPalette(root);
 
     // Step 1: the theme flag. Done on every pass because React keeps adding new
     // .color-refresh wrappers. When forcing is switched off we actively undo the
@@ -233,6 +329,7 @@
     for (const c of [
       NS.ROOT_CLASS,
       "wat-soft-dark",
+      "wat-custom-palette",
       "wat-black-bubbles",
       "wat-no-wallpaper",
       "wat-round-avatars",
@@ -260,7 +357,7 @@
     }
 
     const painted = {};
-    for (const sel of ["body", "#app", "#side", "#main", "header"]) {
+    for (const sel of ["body", "#app", "#side", "#pane-side", "#main", "header"]) {
       let label = "(element not found)";
       try {
         const el = document.querySelector(sel);

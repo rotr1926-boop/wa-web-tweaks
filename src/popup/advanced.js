@@ -328,7 +328,8 @@ async function renderDarkStatus() {
           ]),
     ])
   );
-  const panel = dark.painted["#main"] || dark.painted["#side"] || "";
+  const panel =
+    dark.painted["#main"] || dark.painted["#pane-side"] || dark.painted["#side"] || "";
   add(t("popup_dark_surface", "surface   $1", [panel]));
 
   if (v && !v.ok) {

@@ -326,17 +326,53 @@
   "popup_current_chat": {
     "message": "Wallpaper for the current chat"
   },
+  "popup_custom_accent": {
+    "message": "Accent"
+  },
+  "popup_custom_accent_hint": {
+    "message": "Active tabs, links and highlights"
+  },
   "popup_custom_backgrounds": {
     "message": "Custom chat wallpapers"
   },
   "popup_custom_backgrounds_hint": {
     "message": "Your own colour, gradient or image over WhatsApp's background"
   },
+  "popup_custom_bg": {
+    "message": "Background"
+  },
+  "popup_custom_bg_hint": {
+    "message": "App, panels and chat canvas"
+  },
+  "popup_custom_bubble_in": {
+    "message": "Other messages"
+  },
+  "popup_custom_bubble_in_hint": {
+    "message": "Incoming bubble colour"
+  },
+  "popup_custom_bubble_out": {
+    "message": "Own messages"
+  },
+  "popup_custom_bubble_out_hint": {
+    "message": "Outgoing bubble colour"
+  },
   "popup_custom_regex": {
     "message": "Custom \"deleted\" regex"
   },
   "popup_custom_regex_hint": {
     "message": "Only if WhatsApp uses a language this build does not know. Example: <code>this message.*deleted</code>"
+  },
+  "popup_custom_surface": {
+    "message": "Surfaces"
+  },
+  "popup_custom_surface_hint": {
+    "message": "Inputs, menus and cards"
+  },
+  "popup_custom_text": {
+    "message": "Text"
+  },
+  "popup_custom_text_hint": {
+    "message": "Messages, labels and icons"
   },
   "popup_dark_active": {
     "message": "active"
@@ -728,8 +764,35 @@
   "popup_palette": {
     "message": "Palette"
   },
+  "popup_palette_custom": {
+    "message": "Custom colours…"
+  },
+  "popup_palette_custom_hint": {
+    "message": "Pick any colours for a red, blue or custom theme. These bubble colours also replace Pure black bubbles."
+  },
+  "popup_palette_hint": {
+    "message": "True black, soft black or your own colours"
+  },
   "popup_palette_oled": {
     "message": "OLED black (pure)"
+  },
+  "popup_palette_preset_amber": {
+    "message": "Amber"
+  },
+  "popup_palette_preset_blue": {
+    "message": "Blue"
+  },
+  "popup_palette_preset_green": {
+    "message": "Green"
+  },
+  "popup_palette_preset_purple": {
+    "message": "Purple"
+  },
+  "popup_palette_preset_red": {
+    "message": "Red"
+  },
+  "popup_palette_presets": {
+    "message": "Presets"
   },
   "popup_palette_soft": {
     "message": "Soft black (#0a0a0a)"

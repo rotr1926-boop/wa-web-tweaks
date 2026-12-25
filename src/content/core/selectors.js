@@ -24,15 +24,17 @@
     /** The dark-mode class WhatsApp toggles on <html>. */
     darkRoot: [".dark", "html.dark"],
 
-    /** Left sidebar: the chat list pane. */
-    side: ["#side", '[data-tab="10"]', '[aria-label="Chat list"]'],
+    /** Left sidebar: the chat list pane (2026 builds id it `pane-side`). */
+    side: ["#pane-side", "#side", '[aria-label="Chat list"]', '[data-tab="10"]'],
 
     /** Right pane: the open conversation. */
     main: ["#main", '[aria-label="Chat"]', "main"],
 
-    /** A single row in the chat list. */
+    /** A single row in the chat list (virtualized FlatList rows or legacy rows). */
     chatRow: [
-      "[data-tab='10'] [role='listitem']",
+      '#pane-side [data-testid^="list-item-"]',
+      "#pane-side [role='row']",
+      "#pane-side [role='listitem']",
       "#side [role='listitem']",
       "#side [role='list'] > div",
       '#side [data-list-item="true"]',

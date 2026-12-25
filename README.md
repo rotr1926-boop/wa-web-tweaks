@@ -6,7 +6,9 @@ in your browser (see [Privacy](PRIVACY.md)). The interface is available in Engli
 Italian.
 
 - **OLED dark mode** — true `#000000` surfaces, which on OLED panels literally switches
-  off unlit pixels.
+  off unlit pixels. The palette can also be **custom**: pick your own background,
+  surface, text, accent and incoming/outgoing bubble colours (or use the Red, Blue,
+  Purple, Amber or Green presets) for a red, blue or any-colour theme.
 - **Deleted message recovery** — remembers the text of messages you have already read
   and puts it back in place of the "message deleted" notice, painted **red** so it is
   obvious that message was deleted rather than never sent. Its local media cache has
@@ -240,7 +242,22 @@ a class that starts with `_`.
 One consequence worth knowing: `#main` is deliberately **not** given a hardcoded black
 background in `oled-dark.css`. Per-chat backgrounds paint there via `[data-wat-chat-bg]`,
 and an `!important` black rule would outrank them and erase the user's chosen background.
-`#side` is safe, since no custom background is ever applied to the chat list.
+The chat list sidebar is safe, since no custom background is ever applied there. Current
+WhatsApp builds id that sidebar `#pane-side` (older builds `#side`), so sidebar-scoped
+rules match `:is(#side, #pane-side)`; the chat rows are virtualized FlatList rows
+(`[role="row"]` / `[data-testid^="list-item-"]`) with inline height + `translateY`
+offsets. **Compact chat list** scales those rows with the CSS `scale` property (top-left
+origin, width compensated by `1 / 0.82`), which multiplies with the inline transform
+offset so rows stay aligned and renders children uniformly. The legacy `#side` rules are
+scoped with `#side:not(:has(#pane-side))` so their old 32px image sizing cannot touch
+current avatars; in compact rows only the outer avatar wrapper is enlarged by `1 / 0.82`
+using its inline `--x-width`/`--x-height`, and the `<img>` is forced to 100% of that
+wrapper (WhatsApp sizes the image itself at 48px, which otherwise left a dark crescent
+inside the 48px circular frame) so profile pictures render complete and undistorted. **Wide
+conversation panel** narrows the sidebar pane (the direct parent of `#side`, 30% / max
+566px) to 24% / max 380px, giving the space to the conversation; the legacy `#grid`
+max-width override is kept for older builds. **Hide profile photos** hides the sidebar
+`<img>` avatars and the `[data-testid="conversation-header-avatar"]` header avatar.
 
 Newer builds tint message hover with `color-mix(..., rgb(var(--WDS-accent-RGB)) 12%)`
 instead of the legacy `--outgoing-background-highlight` token, and draw a top-right hover
@@ -249,6 +266,21 @@ neutralises the accent inside outgoing rows and overrides the bubble `-RGB` trip
 state-layer tokens alongside the hex surfaces, so hovering your own message is black/
 neutral, never green — with black bubbles the triplet is `0, 0, 0` and the state layers
 are transparent.
+
+### Custom palette
+
+`dark.palette` can be `oled`, `soft` or `custom`. With `custom`, the popup exposes six
+colour pickers (`dark.custom`: `bg`, `surface`, `text`, `accent`, `bubbleOut`,
+`bubbleIn`) plus presets (Red, Blue, Purple, Amber, Green) that fill them in. Colours are
+validated as `#rrggbb` at both popup and content boundaries; invalid values fall back to
+the defaults.
+
+`oled-dark.js` adds `wat-custom-palette` on `<html>` and writes the colours as `--wat-p-*`
+custom properties (plus their `r, g, b` triplets and a computed on-accent contrast colour).
+`oled-dark.css` then maps both WhatsApp's legacy tokens and its WDS tokens onto those six
+colours, deriving hover/active/border/dim shades with `color-mix()`. With a custom
+palette the `wat-black-bubbles` class is not applied, so the chosen bubble colours win
+over the Pure black bubbles toggle (the popup hides that switch in custom mode).
 
 ### Why `dom-watcher.js` exists
 

@@ -138,6 +138,7 @@ async function readSettings() {
   merged.backgrounds = S.sanitizeBackgrounds(merged.backgrounds);
   merged.media = S.sanitizeMedia(merged.media);
   merged.ui = S.sanitizeUi(merged.ui);
+  if (merged.dark) merged.dark.custom = S.sanitizePaletteCustom(merged.dark.custom);
   return merged;
 }
 
@@ -145,6 +146,7 @@ async function writeSettings(next) {
   next.backgrounds = S.sanitizeBackgrounds(next.backgrounds);
   next.media = S.sanitizeMedia(next.media);
   next.ui = S.sanitizeUi(next.ui);
+  if (next.dark) next.dark.custom = S.sanitizePaletteCustom(next.dark.custom);
   settings = next;
   await chrome.storage.sync.set({ [S.STORAGE_KEY]: settings });
 }

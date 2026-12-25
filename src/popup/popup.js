@@ -24,6 +24,71 @@ function updateDependentVisibility() {
     const gate = S.getIn(settings, sub.dataset.requires);
     sub.hidden = !gate;
   }
+  const palette = S.getIn(settings, "dark.palette") || "oled";
+  for (const el of $$("[data-palette-for]")) {
+    const wanted = String(el.dataset.paletteFor || "").split(/\s+/);
+    el.hidden = !wanted.includes(palette);
+  }
+  /* A custom palette owns bubble colours, so the "Pure black bubbles" switch
+     does not apply there. */
+  const blackBubbles = $("#row-black-bubbles");
+  if (blackBubbles) blackBubbles.hidden = palette === "custom";
+}
+
+/* Built-in colour presets for the custom palette (users can tweak any picker
+   afterwards). */
+const PALETTE_PRESETS = {
+  red: {
+    bg: "#120606",
+    surface: "#1f0b0b",
+    text: "#f5e8e8",
+    accent: "#ff4d4d",
+    bubbleOut: "#7a1f1f",
+    bubbleIn: "#1a1111",
+  },
+  blue: {
+    bg: "#060b14",
+    surface: "#0c1624",
+    text: "#e6eef9",
+    accent: "#4d9dff",
+    bubbleOut: "#1f457a",
+    bubbleIn: "#111a26",
+  },
+  purple: {
+    bg: "#0e0614",
+    surface: "#190c24",
+    text: "#f0e6f9",
+    accent: "#b366ff",
+    bubbleOut: "#4d1f7a",
+    bubbleIn: "#1b1126",
+  },
+  amber: {
+    bg: "#120e05",
+    surface: "#211a09",
+    text: "#f7f0df",
+    accent: "#ffb13d",
+    bubbleOut: "#7a531a",
+    bubbleIn: "#211b11",
+  },
+  green: {
+    bg: "#05120b",
+    surface: "#0a1f14",
+    text: "#e6f5ec",
+    accent: "#25d366",
+    bubbleOut: "#0f5c3a",
+    bubbleIn: "#111d16",
+  },
+};
+
+async function applyPalettePreset(name) {
+  const preset = PALETTE_PRESETS[name];
+  if (!preset) return;
+  await setPath("dark.custom", Object.assign({}, preset));
+  for (const key of Object.keys(preset)) {
+    const el = $('[data-setting="dark.custom.' + key + '"]');
+    if (el) el.value = preset[key];
+  }
+  updateDependentVisibility();
 }
 
 function bindControls() {
@@ -88,7 +153,7 @@ function resetFxFields(prefix) {
 
 /* ---- settings search ----------------------------------------------------- */
 
-const SEARCH_ITEM_SELECTOR = ".row, .bg-item, .detect, .actions";
+const SEARCH_ITEM_SELECTOR = ".row, .bg-item, .detect, .actions, .palette-presets";
 
 function normaliseSearchText(text) {
   return String(text || "")
@@ -279,6 +344,9 @@ function bindStaticButtons() {
   $("#btn-default-bg-fx-reset").addEventListener("click", () =>
     resetFxFields("bg-default-")
   );
+  for (const btn of $$("[data-palette-preset]")) {
+    btn.addEventListener("click", () => applyPalettePreset(btn.dataset.palettePreset));
+  }
   $("#btn-copy-recovered").addEventListener("click", copyRecovered);
   $("#btn-download-recovered").addEventListener("click", downloadRecovered);
   $("#btn-clear-cache").addEventListener("click", clearDeletedCache);

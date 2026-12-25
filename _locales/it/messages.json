@@ -326,17 +326,53 @@
   "popup_current_chat": {
     "message": "Sfondo per la chat attuale"
   },
+  "popup_custom_accent": {
+    "message": "Colore accento"
+  },
+  "popup_custom_accent_hint": {
+    "message": "Schede attive, link ed evidenziazioni"
+  },
   "popup_custom_backgrounds": {
     "message": "Sfondi chat personalizzati"
   },
   "popup_custom_backgrounds_hint": {
     "message": "Colore, gradiente o immagine al posto dello sfondo di WhatsApp"
   },
+  "popup_custom_bg": {
+    "message": "Sfondo"
+  },
+  "popup_custom_bg_hint": {
+    "message": "App, pannelli e area chat"
+  },
+  "popup_custom_bubble_in": {
+    "message": "Messaggi altrui"
+  },
+  "popup_custom_bubble_in_hint": {
+    "message": "Colore del fumetto ricevuto"
+  },
+  "popup_custom_bubble_out": {
+    "message": "Messaggi tuoi"
+  },
+  "popup_custom_bubble_out_hint": {
+    "message": "Colore del fumetto inviato"
+  },
   "popup_custom_regex": {
     "message": "Espressione regolare \"eliminato\" personalizzata"
   },
   "popup_custom_regex_hint": {
     "message": "Solo se WhatsApp usa una lingua che questa versione non conosce. Esempio: <code>this message.*deleted</code>"
+  },
+  "popup_custom_surface": {
+    "message": "Superfici"
+  },
+  "popup_custom_surface_hint": {
+    "message": "Campi, menu e schede"
+  },
+  "popup_custom_text": {
+    "message": "Testo"
+  },
+  "popup_custom_text_hint": {
+    "message": "Messaggi, etichette e icone"
   },
   "popup_dark_active": {
     "message": "attivo"
@@ -728,8 +764,35 @@
   "popup_palette": {
     "message": "Palette"
   },
+  "popup_palette_custom": {
+    "message": "Colori personalizzati…"
+  },
+  "popup_palette_custom_hint": {
+    "message": "Scegli i colori per un tema rosso, blu o personalizzato. Questi colori dei messaggi sostituiscono anche Messaggi neri."
+  },
+  "popup_palette_hint": {
+    "message": "Nero puro, nero morbido o i tuoi colori"
+  },
   "popup_palette_oled": {
     "message": "Nero OLED (puro)"
+  },
+  "popup_palette_preset_amber": {
+    "message": "Ambra"
+  },
+  "popup_palette_preset_blue": {
+    "message": "Blu"
+  },
+  "popup_palette_preset_green": {
+    "message": "Verde"
+  },
+  "popup_palette_preset_purple": {
+    "message": "Viola"
+  },
+  "popup_palette_preset_red": {
+    "message": "Rosso"
+  },
+  "popup_palette_presets": {
+    "message": "Preimpostazioni"
   },
   "popup_palette_soft": {
     "message": "Nero morbido (#0a0a0a)"

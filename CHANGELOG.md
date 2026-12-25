@@ -22,6 +22,15 @@ semantic versioning for the extension manifest version.
   configured wallpaper entries and groups by text (case/accent-insensitive), opens
   collapsed sections and reveals matching settings hidden by the current type/gate,
   hides empty groups, reports "No matching settings." and clears with Escape or ✕.
+- **Custom dark palette.** The Palette selector now offers **Custom colours…** in
+  addition to OLED black and Soft black. Six colour pickers set the background,
+  surfaces, text, accent, own-message bubble and other-message bubble colours
+  (`dark.custom`), with one-click Red, Blue, Purple, Amber and Green presets for a
+  ready-made red/blue/any-colour theme. `oled-dark.js` writes the colours (plus RGB
+  triplets and an automatic on-accent contrast colour) as `--wat-p-*` properties and
+  `oled-dark.css` maps WhatsApp's legacy and WDS tokens onto them, deriving hover,
+  border and dim shades via `color-mix()`. A custom palette owns the bubble colours,
+  so Pure black bubbles is hidden and not applied while it is active.
 - **Clearer wallpaper labels.** The section is now **Chat wallpaper** with **Custom
   chat wallpapers**, **Wallpaper for all chats (default fallback)**, **Wallpaper for
   the current chat**, **Image fit**, **Image position** and **Configured wallpapers**,
@@ -29,6 +38,26 @@ semantic versioning for the extension manifest version.
 
 ### Bug fixes
 
+- **Compact chat list and Hide profile photos work on current WhatsApp Web.** The chat
+  list container was renamed from `#side` to `#pane-side` and its rows are now
+  virtualized FlatList rows (`role="row"` / `data-testid="list-item-N"`) with inline
+  height + `translateY` offsets. All sidebar rules now match both IDs; compact mode
+  scales the rows with the individual CSS `scale` property (top-left origin, width
+  compensated by `1 / 0.82`), which multiplies with the inline translateY offset so
+  rows stay aligned while text/padding shrink. The legacy non-virtualized `#side`
+  rules (which forced `#side img` to 32px) are now guarded with
+  `#side:not(:has(#pane-side))` so they no longer shrink every avatar inside its
+  circular frame. Compact mode enlarges only the outer avatar wrapper by `1 / 0.82`
+  (targeted via its inline `--x-width`/`--x-height`, never an inner squircle wrapper)
+  and forces the avatar `<img>` to `width/height: 100%` of that wrapper, because
+  WhatsApp keeps the image at its original 48px size — otherwise the photo rendered
+  39px inside a 48px circular frame, leaving the dark crescent seen in compact mode.
+  **Wide conversation panel** now targets the current layout too: the sidebar pane
+  (direct parent of `#side`, a 30% column capped at 566px) is narrowed to 24% (max
+  380px), giving the extra space to the conversation pane; the legacy `#grid` rule
+  remains. Hide profile photos covers the `<img>` avatars in `#pane-side` and the
+  `[data-testid="conversation-header-avatar"]` header avatar; dark theme sidebar
+  background/search-input rules and round avatars follow the same `#pane-side` update.
 - **No more green glow on the right of your own message on hover.** WhatsApp's hover
   glow and state layers read `--WDS-systems-bubble-surface-outgoing-RGB` and the
   message-bubble state-layer tokens, not the hex surface token the dark theme already

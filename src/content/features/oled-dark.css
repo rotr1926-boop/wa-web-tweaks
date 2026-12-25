@@ -439,11 +439,12 @@ html.wat-oled-dark.wat-no-wallpaper #main [class*="Wallpaper"] {
    safe, since no custom background is ever applied to it. */
 html.wat-oled-dark body,
 html.wat-oled-dark #app {
-  background-color: #000000 !important;
+  background-color: var(--wat-p-bg, #000000) !important;
 }
 
-html.wat-oled-dark #side {
-  background-color: #000000 !important;
+html.wat-oled-dark #side,
+html.wat-oled-dark #pane-side {
+  background-color: var(--wat-p-bg, #000000) !important;
 }
 
 /* Chats with no background assigned to them. WhatsApp repaints #main on several
@@ -454,7 +455,7 @@ html.wat-oled-dark #side {
    `:not([data-wat-chat-bg])` is what keeps this safe: a background the user picked
    sets that attribute, so it always wins over this rule. */
 html.wat-oled-dark #main:not([data-wat-chat-bg]) {
-  background-color: #000000 !important;
+  background-color: var(--wat-p-bg, #000000) !important;
 }
 
 /* Native UI widgets that ignore CSS variables. */
@@ -462,9 +463,9 @@ html.wat-oled-dark input,
 html.wat-oled-dark textarea,
 html.wat-oled-dark select {
   color-scheme: dark;
-  background-color: #0d0d0d !important;
-  color: #e8e8e8 !important;
-  caret-color: #25d366 !important;
+  background-color: var(--wat-p-surface, #0d0d0d) !important;
+  color: var(--wat-p-text, #e8e8e8) !important;
+  caret-color: var(--wat-p-accent, #25d366) !important;
 }
 
 html.wat-oled-dark input::placeholder,
@@ -482,15 +483,15 @@ html.wat-oled-dark textarea::placeholder {
    there is no parent selector. Every ancestor it matches is already forced to
    black by the #side rule above, so matching them broadly costs nothing. */
 
-html.wat-oled-dark #side input[data-tab],
-html.wat-oled-dark #side input[type="text"] {
+html.wat-oled-dark :is(#side, #pane-side) input[data-tab],
+html.wat-oled-dark :is(#side, #pane-side) input[type="text"] {
   background-color: transparent !important;
 }
 
-html.wat-oled-dark #side [role="search"],
-html.wat-oled-dark #side [role="searchbox"],
-html.wat-oled-dark #side div:has(input[data-tab="3"]) {
-  background-color: #000000 !important;
+html.wat-oled-dark :is(#side, #pane-side) [role="search"],
+html.wat-oled-dark :is(#side, #pane-side) [role="searchbox"],
+html.wat-oled-dark :is(#side, #pane-side) div:has(input[data-tab="3"]) {
+  background-color: var(--wat-p-bg, #000000) !important;
   box-shadow: none !important;
 }
 
@@ -557,7 +558,7 @@ html.wat-oled-dark #main [data-id].message-out:hover button {
 
 /* Selection colour. */
 html.wat-oled-dark ::selection {
-  background: rgba(37, 211, 102, 0.28);
+  background: color-mix(in srgb, var(--wat-p-accent, #25d366) 28%, transparent);
   color: #ffffff;
 }
 
@@ -565,10 +566,12 @@ html.wat-oled-dark ::selection {
 
 /* Avatars only. The old rule rounded every <img> and every background-image on
    the page, which turned sent photos, stickers and link previews into circles. */
-html.wat-oled-dark.wat-round-avatars #side img:not(.emoji),
+html.wat-oled-dark.wat-round-avatars :is(#side, #pane-side) img:not(.emoji),
 html.wat-oled-dark.wat-round-avatars #main header img:not(.emoji),
-html.wat-oled-dark.wat-round-avatars #side [style*="background-image"],
-html.wat-oled-dark.wat-round-avatars #main header [style*="background-image"] {
+html.wat-oled-dark.wat-round-avatars #main [data-testid="conversation-header-avatar"] img:not(.emoji),
+html.wat-oled-dark.wat-round-avatars :is(#side, #pane-side) [style*="background-image"],
+html.wat-oled-dark.wat-round-avatars #main header [style*="background-image"],
+html.wat-oled-dark.wat-round-avatars #main [data-testid="conversation-header-avatar"] [style*="background-image"] {
   border-radius: 50% !important;
 }
 
@@ -582,4 +585,289 @@ html.wat-oled-dark.wat-round-avatars #main header [style*="background-image"] {
 .wat-toast,
 .wat-marker {
   color-scheme: dark;
+}
+/* =============================================================================
+   Custom palette (dark.palette === "custom").
+
+   oled-dark.js writes --wat-p-bg / surface / text / accent / bubble-out /
+   bubble-in (and their RGB triplets) on <html>; the rules below map WhatsApp's
+   legacy and WDS tokens onto those six colours, deriving hover, border and dim
+   shades with color-mix so a single colour pick stays coherent (e.g. a red
+   theme). Included here rather than earlier so it wins against the OLED block
+   without needing ever-higher specificity.
+   ========================================================================== */
+
+html.wat-oled-dark.wat-custom-palette {
+  /* Fallbacks, overridden by the inline custom properties from JS. */
+  --wat-p-bg: #000000;
+  --wat-p-surface: #0d0d0d;
+  --wat-p-text: #e4e4e4;
+  --wat-p-accent: #25d366;
+  --wat-p-bubble-out: #0a4d40;
+  --wat-p-bubble-in: #0d0d0d;
+  --wat-p-on-accent: #000000;
+  --wat-p-bg-rgb: 0, 0, 0;
+  --wat-p-surface-rgb: 13, 13, 13;
+  --wat-p-text-rgb: 228, 228, 228;
+  --wat-p-accent-rgb: 37, 211, 102;
+  --wat-p-bubble-out-rgb: 10, 77, 64;
+  --wat-p-bubble-in-rgb: 13, 13, 13;
+
+  /* Derived shades shared across the mapping. */
+  --wat-p-border: color-mix(in srgb, var(--wat-p-surface) 74%, var(--wat-p-text) 26%);
+  --wat-p-border-strong: color-mix(in srgb, var(--wat-p-surface) 60%, var(--wat-p-text) 40%);
+  --wat-p-dim: color-mix(in srgb, var(--wat-p-text) 58%, var(--wat-p-bg) 42%);
+  --wat-p-dim-2: color-mix(in srgb, var(--wat-p-text) 74%, var(--wat-p-bg) 26%);
+  --wat-p-hover: color-mix(in srgb, var(--wat-p-bg) 84%, var(--wat-p-text) 16%);
+  --wat-p-active: color-mix(in srgb, var(--wat-p-bg) 76%, var(--wat-p-text) 24%);
+  --wat-p-in-deep: color-mix(in srgb, var(--wat-p-bubble-in) 82%, var(--wat-p-bg) 18%);
+  --wat-p-out-deep: color-mix(in srgb, var(--wat-p-bubble-out) 82%, var(--wat-p-bg) 18%);
+  --wat-p-out-hover: color-mix(in srgb, var(--wat-p-bubble-out) 82%, var(--wat-p-text) 18%);
+  --wat-p-in-hover: color-mix(in srgb, var(--wat-p-bubble-in) 88%, var(--wat-p-text) 12%);
+
+  /* Page / app surfaces */
+  --background-default: var(--wat-p-bg) !important;
+  --background-default-hover: var(--wat-p-hover) !important;
+  --background-default-active: var(--wat-p-active) !important;
+  --background-document-with-captions: var(--wat-p-bg) !important;
+  --app-background: var(--wat-p-bg) !important;
+  --app-background-stripe: var(--wat-p-bg) !important;
+  --app-background-deeper: var(--wat-p-bg) !important;
+  --panel-background: var(--wat-p-bg) !important;
+  --panel-background-colored: var(--wat-p-bg) !important;
+  --panel-background-deep: var(--wat-p-bg) !important;
+  --panel-background-deeper: var(--wat-p-bg) !important;
+  --panel-background-lighter: var(--wat-p-bg) !important;
+  --panel-header-background: var(--wat-p-bg) !important;
+  --drawer-background: var(--wat-p-bg) !important;
+  --drawer-background-deep: var(--wat-p-bg) !important;
+  --drawer-gallery-background: var(--wat-p-bg) !important;
+  --drawer-gallery-background-hover: var(--wat-p-hover) !important;
+  --drawer-section-background: var(--wat-p-bg) !important;
+  --compose-panel-background: var(--wat-p-bg) !important;
+  --compose-panel-background-hover: var(--wat-p-hover) !important;
+  --conversation-panel-background: var(--wat-p-bg) !important;
+  --intro-background: var(--wat-p-bg) !important;
+  --startup-background: var(--wat-p-bg) !important;
+  --splashscreen-startup-background: var(--wat-p-bg) !important;
+  --status-background: var(--wat-p-bg) !important;
+  --status-background-hover: var(--wat-p-hover) !important;
+  --overlay: var(--wat-p-bg) !important;
+  --modal-background: var(--wat-p-surface) !important;
+  --modal-backdrop: color-mix(in srgb, var(--wat-p-bg) 85%, transparent) !important;
+  --modal-backdrop-solid: var(--wat-p-bg) !important;
+  --popup-panel-background: var(--wat-p-surface) !important;
+  --dropdown-background: var(--wat-p-surface) !important;
+  --dropdown-background-hover: var(--wat-p-hover) !important;
+  --picker-background: var(--wat-p-surface) !important;
+  --photopicker-overlay-background: color-mix(in srgb, var(--wat-p-bg) 85%, transparent) !important;
+  --media-viewer-background: var(--wat-p-bg) !important;
+  --rich-text-panel-background: var(--wat-p-bg) !important;
+  --filters-container-background: var(--wat-p-bg) !important;
+  --voip-background: var(--wat-p-bg) !important;
+  --poll-modal-background-color: var(--wat-p-surface) !important;
+  --live-location-footer-background: var(--wat-p-surface) !important;
+  --keyboard-key-background: var(--wat-p-surface) !important;
+  --toast-background: var(--wat-p-surface) !important;
+  --tooltip-background: var(--wat-p-bg) !important;
+  --empty-state-background: var(--wat-p-bg) !important;
+  --cover-image-background: var(--wat-p-bg) !important;
+  --button-round-background-inverted: var(--wat-p-bg) !important;
+  --video-player-background: var(--wat-p-bg) !important;
+  --comments-modal-background: var(--wat-p-bg) !important;
+  --transient-background: var(--wat-p-bg) !important;
+  --icon-in-cell-frame-background: var(--wat-p-bg) !important;
+
+  /* Elevated inputs / controls */
+  --panel-input-background: var(--wat-p-surface) !important;
+  --compose-input-background: var(--wat-p-surface) !important;
+  --search-input-background: var(--wat-p-surface) !important;
+  --search-container-background: var(--wat-p-bg) !important;
+  --search-input-container-background: var(--wat-p-surface) !important;
+  --search-input-container-background-active: var(--wat-p-hover) !important;
+  --unread-background: var(--wat-p-surface) !important;
+  --unread-bar-background: var(--wat-p-surface) !important;
+  --avatar-background: var(--wat-p-surface) !important;
+  --avatar-placeholder-background: var(--wat-p-surface) !important;
+  --product-thumb-background: var(--wat-p-surface) !important;
+  --system-message-background: var(--wat-p-surface) !important;
+  --chip-button-background: var(--wat-p-surface) !important;
+  --button-alternative-background: var(--wat-p-surface) !important;
+  --button-round-background: var(--wat-p-surface) !important;
+  --button-plain-background: var(--wat-p-surface) !important;
+  --quick-action-button-background: var(--wat-p-surface) !important;
+  --checkbox-background: var(--wat-p-surface) !important;
+  --location-cluster-background: var(--wat-p-surface) !important;
+  --progress-background: color-mix(in srgb, var(--wat-p-surface) 70%, var(--wat-p-text) 30%) !important;
+  --mark-background: color-mix(in srgb, var(--wat-p-accent) 35%, var(--wat-p-bg) 65%) !important;
+  --gray-30: var(--wat-p-bg) !important;
+  --gray-700: var(--wat-p-dim) !important;
+  --gray-850: color-mix(in srgb, var(--wat-p-surface) 70%, var(--wat-p-text) 30%) !important;
+  --gray-900: var(--wat-p-surface) !important;
+  --wds-cool-gray-900: var(--wat-p-surface) !important;
+
+  /* Borders */
+  --border-default: var(--wat-p-border) !important;
+  --border-list: color-mix(in srgb, var(--wat-p-surface) 80%, var(--wat-p-text) 20%) !important;
+  --border-panel: var(--wat-p-border) !important;
+  --border-strong: var(--wat-p-border-strong) !important;
+  --border-stronger: color-mix(in srgb, var(--wat-p-surface) 50%, var(--wat-p-text) 50%) !important;
+  --border-bubble: transparent !important;
+  --conversation-panel-border: var(--wat-p-border) !important;
+  --compose-input-border: var(--wat-p-border) !important;
+  --intro-border: var(--wat-p-border) !important;
+  --chat-marker-admin-border: var(--wat-p-border) !important;
+  --attach-media-drop-border: var(--wat-p-border-strong) !important;
+  --keyboard-key-border: var(--wat-p-border-strong) !important;
+  --ptt-draft-waveform-background-border: var(--wat-p-border-strong) !important;
+  --WDS-lines-divider: color-mix(in srgb, var(--wat-p-surface) 82%, var(--wat-p-text) 18%) !important;
+  --WDS-lines-outline-default: color-mix(in srgb, var(--wat-p-surface) 82%, var(--wat-p-text) 18%) !important;
+  --WDS-lines-outline-deemphasized: color-mix(in srgb, var(--wat-p-surface) 90%, var(--wat-p-text) 10%) !important;
+
+  /* Text */
+  --primary: var(--wat-p-text) !important;
+  --primary-strong: var(--wat-p-text) !important;
+  --primary-stronger: var(--wat-p-text) !important;
+  --primary-strongest: var(--wat-p-text) !important;
+  --primary-title: var(--wat-p-text) !important;
+  --secondary: var(--wat-p-dim) !important;
+  --secondary-stronger: var(--wat-p-dim-2) !important;
+  --secondary-lighter: var(--wat-p-dim) !important;
+  --panel-primary: color-mix(in srgb, var(--wat-p-text) 40%, transparent) !important;
+  --panel-header-icon: var(--wat-p-dim-2) !important;
+  --intro-secondary: var(--wat-p-dim) !important;
+  --intro-primary: var(--wat-p-text) !important;
+  --status-primary: var(--wat-p-text) !important;
+  --status-secondary-stronger: var(--wat-p-dim) !important;
+  --system-message-text: var(--wat-p-dim) !important;
+  --message-primary: var(--wat-p-text) !important;
+  --bubble-meta: var(--wat-p-dim) !important;
+  --bubble-meta-icon: var(--wat-p-dim) !important;
+  --compose-primary: var(--wat-p-text) !important;
+  --input-placeholder: var(--wat-p-dim) !important;
+  --icon: var(--wat-p-dim-2) !important;
+  --icon-lighter: var(--wat-p-dim) !important;
+  --icon-strong: var(--wat-p-text) !important;
+  --icon-fixed: var(--wat-p-dim-2) !important;
+  --icon-search-back: var(--wat-p-dim-2) !important;
+  --chatlist-icon: var(--wat-p-dim-2) !important;
+  --tooltip-text: var(--wat-p-text) !important;
+  --notification-text: color-mix(in srgb, var(--wat-p-text) 40%, transparent) !important;
+  --status-link-preview-title: var(--wat-p-text) !important;
+  --avatar-placeholder-primary: var(--wat-p-dim) !important;
+  --pale-green: color-mix(in srgb, var(--wat-p-accent) 32%, var(--wat-p-bg) 68%) !important;
+  --pale-blue-green: color-mix(in srgb, var(--wat-p-accent) 20%, var(--wat-p-bg) 80%) !important;
+
+  /* Accents */
+  --teal: var(--wat-p-accent) !important;
+  --teal-light: color-mix(in srgb, var(--wat-p-accent) 78%, #ffffff 22%) !important;
+  --teal-lighter: color-mix(in srgb, var(--wat-p-accent) 58%, #ffffff 42%) !important;
+  --green-deep: color-mix(in srgb, var(--wat-p-accent) 78%, #000000 22%) !important;
+  --active-tab-marker: var(--wat-p-accent) !important;
+  --link: color-mix(in srgb, var(--wat-p-accent) 72%, var(--wat-p-text) 28%) !important;
+  --link-lighter: color-mix(in srgb, var(--wat-p-accent) 55%, var(--wat-p-text) 45%) !important;
+  --highlight: var(--wat-p-active) !important;
+  --progress-primary: var(--wat-p-accent) !important;
+  --input-border-active: var(--wat-p-accent) !important;
+  --thumb-border-active: var(--wat-p-accent) !important;
+  --thumb-border-viewer-active: var(--wat-p-accent) !important;
+  --checkbox-mark: var(--wat-p-accent) !important;
+  --button-primary: var(--wat-p-on-accent) !important;
+  --button-primary-background: var(--wat-p-accent) !important;
+  --button-primary-background-hover: color-mix(in srgb, var(--wat-p-accent) 84%, #000000 16%) !important;
+  --button-secondary: color-mix(in srgb, var(--wat-p-surface) 78%, var(--wat-p-text) 22%) !important;
+  --button-secondary-hover: color-mix(in srgb, var(--wat-p-surface) 66%, var(--wat-p-text) 34%) !important;
+  --button-alternative: var(--wat-p-text) !important;
+  --quick-action-button: color-mix(in srgb, var(--wat-p-surface) 78%, var(--wat-p-text) 22%) !important;
+  --payment-amount: var(--wat-p-accent) !important;
+  --live-location-glow: color-mix(in srgb, var(--wat-p-accent) 20%, transparent) !important;
+  --menu-tabs-list-active: var(--wat-p-accent) !important;
+  --ephemeral-nux-bubble: var(--wat-p-accent) !important;
+  --ephemeral-nux-timer: color-mix(in srgb, var(--wat-p-accent) 78%, #ffffff 22%) !important;
+  --audio-progress-incoming: var(--wat-p-accent) !important;
+  --ptt-green: var(--wat-p-accent) !important;
+  --icon-ack: color-mix(in srgb, var(--wat-p-accent) 65%, var(--wat-p-text) 35%) !important;
+  --butterbar-green-nux-primary: var(--wat-p-accent) !important;
+
+  /* WDS accents + text */
+  --WDS-accent: var(--wat-p-accent) !important;
+  --WDS-accent-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-accent-deemphasized: color-mix(in srgb, var(--wat-p-accent) 35%, var(--wat-p-bg) 65%) !important;
+  --WDS-accent-deemphasized-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-accent-emphasized: color-mix(in srgb, var(--wat-p-accent) 70%, var(--wat-p-text) 30%) !important;
+  --WDS-accent-emphasized-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-content-action-emphasized: var(--wat-p-accent) !important;
+  --WDS-content-action-emphasized-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-content-external-link: color-mix(in srgb, var(--wat-p-accent) 72%, var(--wat-p-text) 28%) !important;
+  --WDS-content-external-link-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-content-read: var(--wat-p-accent) !important;
+  --WDS-content-read-RGB: var(--wat-p-accent-rgb) !important;
+  --WDS-content-on-accent: var(--wat-p-on-accent) !important;
+  --WDS-content-default: var(--wat-p-text) !important;
+  --WDS-content-default-RGB: var(--wat-p-text-rgb) !important;
+  --WDS-content-deemphasized: var(--wat-p-dim) !important;
+  --WDS-content-deemphasized-RGB: var(--wat-p-text-rgb) !important;
+  --WDS-content-disabled: color-mix(in srgb, var(--wat-p-text) 38%, transparent) !important;
+  --WDS-content-action-default: var(--wat-p-text) !important;
+  --WDS-content-action-default-RGB: var(--wat-p-text-rgb) !important;
+
+  /* WDS surfaces */
+  --WDS-background-wash-plain: var(--wat-p-bg) !important;
+  --WDS-background-wash-inset: var(--wat-p-bg) !important;
+  --WDS-background-elevated-wash-plain: var(--wat-p-bg) !important;
+  --WDS-background-elevated-wash-inset: var(--wat-p-bg) !important;
+  --WDS-background-wash-plain-RGB: var(--wat-p-bg-rgb) !important;
+  --WDS-background-wash-inset-RGB: var(--wat-p-bg-rgb) !important;
+  --WDS-surface-default: var(--wat-p-bg) !important;
+  --WDS-surface-elevated-default: var(--wat-p-surface) !important;
+  --WDS-surface-elevated-emphasized: var(--wat-p-surface) !important;
+  --WDS-surface-emphasized: var(--wat-p-surface) !important;
+  --WDS-surface-highlight: var(--wat-p-hover) !important;
+  --WDS-surface-pressed: var(--wat-p-active) !important;
+  --WDS-surface-default-RGB: var(--wat-p-bg-rgb) !important;
+  --WDS-surface-elevated-default-RGB: var(--wat-p-surface-rgb) !important;
+  --WDS-surface-emphasized-RGB: var(--wat-p-surface-rgb) !important;
+  --WDS-components-surface-nav-bar: var(--wat-p-bg) !important;
+  --WDS-components-surface-nav-bar-RGB: var(--wat-p-bg-rgb) !important;
+  --WDS-systems-chat-surface-composer: var(--wat-p-bg) !important;
+  --WDS-systems-chat-surface-composer-RGB: var(--wat-p-bg-rgb) !important;
+  --WDS-systems-chat-surface-tray: var(--wat-p-surface) !important;
+  --WDS-systems-chat-surface-tray-RGB: var(--wat-p-surface-rgb) !important;
+  --WDS-systems-chat-background-wallpaper: var(--wat-p-bg) !important;
+  --WDS-systems-chat-background-wallpaper-RGB: var(--wat-p-bg-rgb) !important;
+
+  /* Bubbles */
+  --incoming-background: var(--wat-p-bubble-in) !important;
+  --incoming-background-deeper: var(--wat-p-in-deep) !important;
+  --message-in: var(--wat-p-bubble-in) !important;
+  --incoming-background-highlight: var(--wat-p-in-hover) !important;
+  --message-in-highlight: var(--wat-p-in-hover) !important;
+  --incoming-background-hover: var(--wat-p-in-hover) !important;
+  --outgoing-background: var(--wat-p-bubble-out) !important;
+  --outgoing-background-deeper: var(--wat-p-out-deep) !important;
+  --message-out: var(--wat-p-bubble-out) !important;
+  --outgoing-background-highlight: var(--wat-p-out-hover) !important;
+  --message-out-highlight: var(--wat-p-out-hover) !important;
+  --outgoing-background-hover: var(--wat-p-out-hover) !important;
+  --WDS-systems-bubble-surface-incoming: var(--wat-p-bubble-in) !important;
+  --WDS-systems-bubble-surface-incoming-RGB: var(--wat-p-bubble-in-rgb) !important;
+  --WDS-systems-bubble-surface-outgoing: var(--wat-p-bubble-out) !important;
+  --WDS-systems-bubble-surface-outgoing-RGB: var(--wat-p-bubble-out-rgb) !important;
+  --WDS-systems-bubble-surface-system: var(--wat-p-surface) !important;
+  --WDS-systems-bubble-surface-e2e: var(--wat-p-surface) !important;
+  --WDS-systems-bubble-surface-business: var(--wat-p-surface) !important;
+  --WDS-components-message-bubble-state-layer-incoming: color-mix(in srgb, var(--wat-p-text) 10%, transparent) !important;
+  --WDS-components-message-bubble-state-layer-outgoing: color-mix(in srgb, var(--wat-p-text) 10%, transparent) !important;
+}
+
+html.wat-oled-dark.wat-custom-palette input::placeholder,
+html.wat-oled-dark.wat-custom-palette textarea::placeholder {
+  color: var(--wat-p-dim) !important;
+}
+
+/* Hover backgrounds on message controls use the custom hover shade too. */
+html.wat-oled-dark.wat-custom-palette [data-id] [role="button"]:hover,
+html.wat-oled-dark.wat-custom-palette [data-id] button:hover,
+html.wat-oled-dark.wat-custom-palette [data-id] [data-icon]:hover {
+  background-color: var(--wat-p-hover) !important;
 }

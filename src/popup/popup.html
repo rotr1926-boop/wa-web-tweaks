@@ -83,12 +83,79 @@
           <label class="row">
             <span class="row__label">
               <span class="row__name" data-i18n="popup_palette">Palette</span>
+              <span class="row__hint" data-i18n="popup_palette_hint">
+                True black, soft black or your own colours
+              </span>
             </span>
-            <select data-setting="dark.palette">
+            <select id="palette-select" data-setting="dark.palette">
               <option value="oled" data-i18n="popup_palette_oled">OLED black (pure)</option>
               <option value="soft" data-i18n="popup_palette_soft">Soft black (#0a0a0a)</option>
+              <option value="custom" data-i18n="popup_palette_custom">Custom colours…</option>
             </select>
           </label>
+
+          <div class="sub palette-custom" id="palette-custom" data-palette-for="custom" hidden>
+            <div class="row__hint palette-custom__hint" data-i18n="popup_palette_custom_hint">
+              Pick any colours for a red, blue or custom theme. These bubble colours
+              also replace Pure black bubbles.
+            </div>
+            <div class="palette-presets">
+              <span class="palette-presets__label" data-i18n="popup_palette_presets">Presets</span>
+              <button type="button" class="ghost" data-palette-preset="red" data-i18n="popup_palette_preset_red">Red</button>
+              <button type="button" class="ghost" data-palette-preset="blue" data-i18n="popup_palette_preset_blue">Blue</button>
+              <button type="button" class="ghost" data-palette-preset="purple" data-i18n="popup_palette_preset_purple">Purple</button>
+              <button type="button" class="ghost" data-palette-preset="amber" data-i18n="popup_palette_preset_amber">Amber</button>
+              <button type="button" class="ghost" data-palette-preset="green" data-i18n="popup_palette_preset_green">Green</button>
+            </div>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_bg">Background</span>
+                <span class="row__hint" data-i18n="popup_custom_bg_hint">App, panels and chat canvas</span>
+              </span>
+              <input type="color" data-setting="dark.custom.bg" />
+            </label>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_surface">Surfaces</span>
+                <span class="row__hint" data-i18n="popup_custom_surface_hint">Inputs, menus and cards</span>
+              </span>
+              <input type="color" data-setting="dark.custom.surface" />
+            </label>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_text">Text</span>
+                <span class="row__hint" data-i18n="popup_custom_text_hint">Messages, labels and icons</span>
+              </span>
+              <input type="color" data-setting="dark.custom.text" />
+            </label>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_accent">Accent</span>
+                <span class="row__hint" data-i18n="popup_custom_accent_hint">
+                  Active tabs, links and highlights
+                </span>
+              </span>
+              <input type="color" data-setting="dark.custom.accent" />
+            </label>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_bubble_out">Own messages</span>
+                <span class="row__hint" data-i18n="popup_custom_bubble_out_hint">
+                  Outgoing bubble colour
+                </span>
+              </span>
+              <input type="color" data-setting="dark.custom.bubbleOut" />
+            </label>
+            <label class="row">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_bubble_in">Other messages</span>
+                <span class="row__hint" data-i18n="popup_custom_bubble_in_hint">
+                  Incoming bubble colour
+                </span>
+              </span>
+              <input type="color" data-setting="dark.custom.bubbleIn" />
+            </label>
+          </div>
 
           <label class="row row--switch">
             <span class="row__label">
@@ -100,7 +167,7 @@
             <input type="checkbox" data-setting="dark.forceDarkTheme" />
           </label>
 
-          <label class="row row--switch">
+          <label class="row row--switch" id="row-black-bubbles">
             <span class="row__label">
               <span class="row__name" data-i18n="popup_black_bubbles">Pure black bubbles</span>
               <span class="row__hint" data-i18n="popup_black_bubbles_hint">Messages on #000 too, no outline</span>

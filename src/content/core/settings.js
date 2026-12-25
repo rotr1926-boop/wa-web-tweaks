@@ -14,6 +14,7 @@
     merged.backgrounds = S.sanitizeBackgrounds(merged.backgrounds);
     merged.media = S.sanitizeMedia(merged.media);
     merged.ui = S.sanitizeUi(merged.ui);
+    if (merged.dark) merged.dark.custom = S.sanitizePaletteCustom(merged.dark.custom);
     return merged;
   }
 

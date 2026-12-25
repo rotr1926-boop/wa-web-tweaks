@@ -377,11 +377,68 @@ const FIXTURE_HTML = `<!doctype html>
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <div id="app">
-      <div id="side"><div role="list"></div></div>
+    <div id="app" style="display: flex; width: 100%; height: 100vh">
+      <!-- 2026 WhatsApp shell: a sidebar pane (30%, max 566px) wrapping #side
+           and the virtualized FlatList inside #pane-side. -->
+      <div
+        id="chatlist-pane"
+        style="flex: 0 0 30%; width: 30%; max-width: 566px; min-width: 265px"
+      >
+        <div id="side" style="height: 100%">
+          <div id="pane-side" aria-label="Chat list" style="position: relative; height: 100%">
+            <div data-testid="chat-list" role="grid">
+              <div
+                id="chat-row-1"
+                data-testid="list-item-0"
+                role="row"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 72px; transform: translateY(0px)"
+              >
+                <div data-testid="cell-frame-container">
+                  <div
+                    class="avatar-wrap"
+                    id="chat-avatar-wrap"
+                    style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)"
+                  >
+                    <!-- Squircle avatars nest a 100% div around the img; the
+                         compact rule must resize only the outer wrapper. -->
+                    <div class="avatar-inner" style="width: 100%; height: 100%">
+                      <!-- Real WhatsApp locks the img to the original px size
+                           via the variables; compact CSS must make it fill. -->
+                      <img
+                        id="chat-avatar"
+                        alt="Bob"
+                        style="width: var(--x-width); height: var(--x-height); object-fit: cover; display: block"
+                        src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                      />
+                    </div>
+                  </div>
+                  <span data-testid="cell-frame-title">Bob</span>
+                </div>
+              </div>
+              <div
+                id="chat-row-2"
+                data-testid="list-item-1"
+                role="row"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 72px; transform: translateY(72px)"
+              >
+                <div data-testid="cell-frame-container">
+                  <span data-testid="cell-frame-title">Carol</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div id="grid">
         <div id="main" data-testid="conversation-panel-wrapper" data-chat-theme="default">
           <header>
+            <div data-testid="conversation-header-avatar">
+              <img
+                id="header-avatar"
+                alt="Alice"
+                src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+              />
+            </div>
             <div data-testid="conversation-info-header-chat-title"><h1>Alice</h1></div>
             <div class="controls">
               <button type="button" class="wa-btn">search</button>
@@ -601,6 +658,10 @@ async function main() {
           '[data-setting="ui.bubbleWidth"]',
           '[data-setting="media.maxAgeDays"]',
           '[data-setting="backgrounds.dim"]',
+          '#palette-select',
+          '#palette-custom',
+          '[data-palette-preset="red"]',
+          '[data-setting="dark.custom.accent"]',
           '#bg-default-type',
           '#bg-default-color',
           '#bg-default-position',
@@ -708,6 +769,104 @@ async function main() {
       }
     );
 
+    // Custom dark palette: switch to custom, verify the section shows and
+    // Pure black bubbles hides, apply the Red preset and edit one picker.
+    await evaluate(
+      client,
+      popupSession,
+      `(() => {
+        const sel = document.querySelector("#palette-select");
+        sel.value = "custom";
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      })()`
+    );
+    await waitStorage(client, popupSession, (s) => s.dark && s.dark.palette === "custom", "dark.palette");
+    const paletteUi = await evaluate(
+      client,
+      popupSession,
+      `(() => ({
+        customVisible: !document.querySelector("#palette-custom").hidden,
+        blackBubblesHidden: document.querySelector("#row-black-bubbles").hidden,
+        presets: Array.from(document.querySelectorAll("[data-palette-preset]")).map(
+          (b) => b.dataset.palettePreset
+        )
+      }))()`
+    );
+    check("popup palette: custom section shown, black-bubbles row hidden", paletteUi, {
+      customVisible: true,
+      blackBubblesHidden: true,
+      presets: ["red", "blue", "purple", "amber", "green"],
+    });
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector('[data-palette-preset="red"]').click(); return true; })()`
+    );
+    const redStored = await waitStorage(
+      client,
+      popupSession,
+      (s) =>
+        s.dark &&
+        s.dark.custom &&
+        s.dark.custom.accent === "#ff4d4d" &&
+        s.dark.custom.bubbleOut === "#7a1f1f" &&
+        s.dark.custom.bg === "#120606",
+      "red palette preset"
+    );
+    const redInputs = await evaluate(
+      client,
+      popupSession,
+      `(() => ({
+        accent: document.querySelector('[data-setting="dark.custom.accent"]').value,
+        bubbleOut: document.querySelector('[data-setting="dark.custom.bubbleOut"]').value,
+        text: document.querySelector('[data-setting="dark.custom.text"]').value
+      }))()`
+    );
+    check(
+      "popup palette: red preset stored and reflected in colour pickers",
+      { stored: redStored.dark.custom, inputs: redInputs },
+      {
+        stored: {
+          bg: "#120606",
+          surface: "#1f0b0b",
+          text: "#f5e8e8",
+          accent: "#ff4d4d",
+          bubbleOut: "#7a1f1f",
+          bubbleIn: "#1a1111",
+        },
+        inputs: { accent: "#ff4d4d", bubbleOut: "#7a1f1f", text: "#f5e8e8" },
+      }
+    );
+    await evaluate(
+      client,
+      popupSession,
+      `(() => {
+        const el = document.querySelector('[data-setting="dark.custom.accent"]');
+        el.value = "#00e5ff";
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      })()`
+    );
+    await waitStorage(
+      client,
+      popupSession,
+      (s) => s.dark && s.dark.custom && s.dark.custom.accent === "#00e5ff",
+      "custom accent picker"
+    );
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector('[data-palette-preset="red"]').click(); return true; })()`
+    );
+    await waitStorage(
+      client,
+      popupSession,
+      (s) => s.dark && s.dark.custom && s.dark.custom.accent === "#ff4d4d",
+      "red preset restored"
+    );
+    check("popup palette: colour picker writes custom palette", true, true);
+
     // Privacy mode + auto blur checkboxes.
     await evaluate(
       client,
@@ -726,6 +885,25 @@ async function main() {
       (s) => s.ui && s.ui.autoBlurOnBlur === true,
       "ui.autoBlurOnBlur"
     );
+    // Layout: compact chat list + hide profile photos.
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector('[data-setting="ui.compactList"]').click(); return true; })()`
+    );
+    await waitStorage(client, popupSession, (s) => s.ui && s.ui.compactList === true, "ui.compactList");
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector('[data-setting="ui.hideAvatars"]').click(); return true; })()`
+    );
+    await waitStorage(client, popupSession, (s) => s.ui && s.ui.hideAvatars === true, "ui.hideAvatars");
+    await evaluate(
+      client,
+      popupSession,
+      `(() => { document.querySelector('[data-setting="ui.widePanel"]').click(); return true; })()`
+    );
+    await waitStorage(client, popupSession, (s) => s.ui && s.ui.widePanel === true, "ui.widePanel");
     // Conversation density controls.
     await evaluate(
       client,
@@ -809,6 +987,8 @@ async function main() {
       {
         privacyMode: stored.ui.privacyMode,
         autoBlurOnBlur: stored.ui.autoBlurOnBlur,
+        compactList: stored.ui.compactList,
+        hideAvatars: stored.ui.hideAvatars,
         messageSpacing: stored.ui.messageSpacing,
         bubbleWidth: stored.ui.bubbleWidth,
         maxAgeDays: stored.media.maxAgeDays,
@@ -820,6 +1000,8 @@ async function main() {
       {
         privacyMode: true,
         autoBlurOnBlur: true,
+        compactList: true,
+        hideAvatars: true,
         messageSpacing: 8,
         bubbleWidth: 75,
         maxAgeDays: 7,
@@ -843,12 +1025,18 @@ async function main() {
         version: chrome.runtime.getManifest().version,
         privacy: document.querySelector('[data-setting="ui.privacyMode"]').checked,
         autoBlur: document.querySelector('[data-setting="ui.autoBlurOnBlur"]').checked,
+        compactList: document.querySelector('[data-setting="ui.compactList"]').checked,
+        hideAvatars: document.querySelector('[data-setting="ui.hideAvatars"]').checked,
         spacing: document.querySelector('[data-setting="ui.messageSpacing"]').value,
         bubble: document.querySelector('[data-setting="ui.bubbleWidth"]').value,
         maxAge: document.querySelector('[data-setting="media.maxAgeDays"]').value,
         quickPressed: document.querySelector("#quick-recovery").getAttribute("aria-pressed"),
         defaultColor: document.querySelector("#bg-default-color").value,
         defaultClearDisabled: document.querySelector("#btn-default-bg-clear").disabled,
+        palette: document.querySelector("#palette-select").value,
+        paletteCustomHidden: document.querySelector("#palette-custom").hidden,
+        customAccent: document.querySelector('[data-setting="dark.custom.accent"]').value,
+        blackBubblesHidden: document.querySelector("#row-black-bubbles").hidden,
         bgRows: Array.from(document.querySelectorAll("#bg-list .bg-item")).map((row) => ({
           title: row.querySelector(".bg-item__name") ? row.querySelector(".bg-item__name").title : "",
           type: row.querySelector(".bg-item__type") ? row.querySelector(".bg-item__type").textContent : ""
@@ -861,23 +1049,35 @@ async function main() {
         version: reloadedUi.version,
         privacy: reloadedUi.privacy,
         autoBlur: reloadedUi.autoBlur,
+        compactList: reloadedUi.compactList,
+        hideAvatars: reloadedUi.hideAvatars,
         spacing: reloadedUi.spacing,
         bubble: reloadedUi.bubble,
         maxAge: reloadedUi.maxAge,
         quickPressed: reloadedUi.quickPressed,
         defaultColor: reloadedUi.defaultColor,
         defaultClearDisabled: reloadedUi.defaultClearDisabled,
+        palette: reloadedUi.palette,
+        paletteCustomHidden: reloadedUi.paletteCustomHidden,
+        customAccent: reloadedUi.customAccent,
+        blackBubblesHidden: reloadedUi.blackBubblesHidden,
       },
       {
         version: manifest.version,
         privacy: true,
         autoBlur: true,
+        compactList: true,
+        hideAvatars: true,
         spacing: "8",
         bubble: "75",
         maxAge: "7",
         quickPressed: "true",
         defaultColor: "#123456",
         defaultClearDisabled: false,
+        palette: "custom",
+        paletteCustomHidden: false,
+        customAccent: "#ff4d4d",
+        blackBubblesHidden: true,
       }
     );
     check(
@@ -997,6 +1197,102 @@ async function main() {
         bubbleClass: true,
         spacingVar: "8px",
         bubbleVar: "75%",
+      }
+    );
+
+    // Layout on the 2026 chat list DOM (#pane-side + virtualized rows):
+    // compact list scales rows via zoom (inline transform offsets scale with
+    // it, so rows stay aligned), and hide-avatars hides chat-list + header
+    // profile photos.
+    const layoutFixInfo = await evaluate(
+      client,
+      waSession,
+      `(() => {
+        const row1 = document.querySelector('#pane-side [data-testid="list-item-0"]');
+        const row2 = document.querySelector('#pane-side [data-testid="list-item-1"]');
+        const r1 = row1.getBoundingClientRect();
+        const r2 = row2.getBoundingClientRect();
+        const av = document.getElementById("chat-avatar").getBoundingClientRect();
+        return {
+          compactClass: document.documentElement.classList.contains("wat-compact-list"),
+          hideAvatarsClass: document.documentElement.classList.contains("wat-hide-avatars"),
+          rowScale: getComputedStyle(row1).scale,
+          rowShrunk: r1.height > 50 && r1.height < 64,
+          gapTracksHeight: Math.abs(r2.top - r1.top - r1.height) < 1.5,
+          avatarPreserved: Math.abs(av.width - 49) < 1 && Math.abs(av.height - 49) < 1,
+          wideClass: document.documentElement.classList.contains("wat-wide-panel"),
+          sidebarNarrowed: (() => {
+            const w = document.getElementById("chatlist-pane").getBoundingClientRect().width;
+            return w > 170 && w < 230;
+          })(),
+          avatarSquare: Math.abs(av.width - av.height) < 0.5,
+          chatAvatarHidden:
+            getComputedStyle(document.getElementById("chat-avatar")).visibility === "hidden",
+          headerAvatarHidden:
+            getComputedStyle(document.getElementById("header-avatar")).visibility === "hidden"
+        };
+      })()`,
+      { contextId: waContext }
+    );
+    check(
+      "layout: compact chat list + hide avatars work on #pane-side DOM",
+      layoutFixInfo,
+      {
+        compactClass: true,
+        hideAvatarsClass: true,
+        rowScale: "0.82",
+        rowShrunk: true,
+        gapTracksHeight: true,
+        avatarPreserved: true,
+        avatarSquare: true,
+        wideClass: true,
+        sidebarNarrowed: true,
+        chatAvatarHidden: true,
+        headerAvatarHidden: true,
+      }
+    );
+
+    // Custom palette from the popup (Red preset) reaches the WhatsApp page via
+    // storage: class, inline --wat-p-* vars and the WDS/legacy tokens derived
+    // from them; black-bubbles is suppressed so custom bubbles win.
+    const paletteVars = await evaluate(
+      client,
+      waSession,
+      `(() => {
+        const html = document.documentElement;
+        const cs = getComputedStyle(html);
+        const prop = (name) => cs.getPropertyValue(name).trim();
+        return {
+          customClass: html.classList.contains("wat-custom-palette"),
+          blackBubblesClass: html.classList.contains("wat-black-bubbles"),
+          inlineAccent: html.style.getPropertyValue("--wat-p-accent").trim(),
+          accent: prop("--WDS-accent"),
+          accentRgb: prop("--WDS-accent-RGB"),
+          bubbleOut: prop("--WDS-systems-bubble-surface-outgoing"),
+          bubbleOutRgb: prop("--WDS-systems-bubble-surface-outgoing-RGB"),
+          bubbleIn: prop("--WDS-systems-bubble-surface-incoming"),
+          background: prop("--background-default"),
+          text: prop("--WDS-content-default"),
+          onAccent: prop("--WDS-content-on-accent"),
+        };
+      })()`,
+      { contextId: waContext }
+    );
+    check(
+      "layout: custom red palette applied via classes and token overrides",
+      paletteVars,
+      {
+        customClass: true,
+        blackBubblesClass: false,
+        inlineAccent: "#ff4d4d",
+        accent: "#ff4d4d",
+        accentRgb: "255, 77, 77",
+        bubbleOut: "#7a1f1f",
+        bubbleOutRgb: "122, 31, 31",
+        bubbleIn: "#1a1111",
+        background: "#120606",
+        text: "#f5e8e8",
+        onAccent: "#ffffff",
       }
     );
 
@@ -1282,8 +1578,19 @@ async function main() {
           ),
           mainBgImage: mainStyle.backgroundImage,
           beforeHasImage: /url\\("data:image\\/jpeg;base64,/.test(before.backgroundImage),
-          beforeBgSize: before.backgroundSize,
-          beforeBgPosition: before.backgroundPosition,
+          // With two layers (veil + image) some Chromium versions repeat the
+          // value per layer ("contain, contain") and others collapse equal
+          // values ("contain"), so assert on every comma-separated entry.
+          beforeBgSize:
+            before.backgroundSize.split(",").length > 0 &&
+            before.backgroundSize
+              .split(",")
+              .every((part) => part.trim() === "contain"),
+          beforeBgPosition:
+            before.backgroundPosition.split(",").length > 0 &&
+            before.backgroundPosition
+              .split(",")
+              .every((part) => part.trim() === "100% 100%"),
           beforeBlur: /blur\\(4px\\)/.test(before.filter),
           beforeBrightness: /brightness\\(1\\.2\\)/.test(before.filter),
           beforeSharpen: /url\\("#wat-bg-sharpen"\\)/.test(before.filter),
@@ -1336,9 +1643,8 @@ async function main() {
         fxMarker: "1",
         mainBgImage: "none",
         beforeHasImage: true,
-        // Two background layers (dimming veil gradient + image) → duplicated.
-        beforeBgSize: "contain, contain",
-        beforeBgPosition: "100% 100%, 100% 100%",
+        beforeBgSize: true,
+        beforeBgPosition: true,
         beforeBlur: true,
         beforeBrightness: true,
         beforeSharpen: true,

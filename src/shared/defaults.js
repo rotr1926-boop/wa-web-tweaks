@@ -18,8 +18,20 @@
 
     dark: {
       enabled: true,
-      /** 'oled' = true #000 surfaces. 'soft' = #0a0a0a. */
+      /**
+       * 'oled' = true #000 surfaces, 'soft' = #0a0a0a, 'custom' = user-picked
+       * colours from `dark.custom` (e.g. a red or blue theme).
+       */
       palette: "oled",
+      /** Colours used when dark.palette === "custom". */
+      custom: {
+        bg: "#000000",
+        surface: "#0d0d0d",
+        text: "#e4e4e4",
+        accent: "#25d366",
+        bubbleOut: "#0a4d40",
+        bubbleIn: "#0d0d0d",
+      },
       /**
        * Force WhatsApp's own dark theme on (the `dark` class on <html>/<body> and on
        * every `.color-refresh` wrapper, plus data-theme). WhatsApp only paints its
@@ -322,6 +334,17 @@
     return fallback === undefined ? null : fallback;
   }
 
+  /** The six custom-palette colours, each validated as #RRGGBB with defaults. */
+  function sanitizePaletteCustom(raw) {
+    const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const base = DEFAULTS.dark.custom;
+    const out = {};
+    for (const key of ["bg", "surface", "text", "accent", "bubbleOut", "bubbleIn"]) {
+      out[key] = sanitizeColor(src[key], base[key]) || base[key];
+    }
+    return out;
+  }
+
   /** Raster data URL only: SVG and remote URLs are deliberately rejected. */
   function sanitizeImageDataUrl(value) {
     if (typeof value !== "string") return null;
@@ -513,6 +536,7 @@
     DEFAULT_BG_KEY,
     BACKGROUND_FITS,
     BACKGROUND_POSITIONS,
+    sanitizePaletteCustom,
     merge,
     clone,
     getIn,

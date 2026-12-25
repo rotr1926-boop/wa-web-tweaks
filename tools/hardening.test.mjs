@@ -95,6 +95,31 @@ function loadShared() {
   check("color: named color rejected", S.sanitizeColor("red"), null);
   check("color: rgb() rejected", S.sanitizeColor("rgb(1,2,3)"), null);
 
+  check(
+    "palette custom: colours validated with defaults",
+    S.sanitizePaletteCustom({
+      bg: "#ABCDEF",
+      surface: "red",
+      text: "#000000",
+      accent: "#FF0000; background: url(x)",
+      bubbleOut: "#7a1f1f",
+      bubbleIn: 42,
+    }),
+    {
+      bg: "#abcdef",
+      surface: "#0d0d0d",
+      text: "#000000",
+      accent: "#25d366",
+      bubbleOut: "#7a1f1f",
+      bubbleIn: "#0d0d0d",
+    }
+  );
+  check(
+    "palette custom: malformed input uses defaults",
+    S.sanitizePaletteCustom(null),
+    S.clone(S.DEFAULTS.dark.custom)
+  );
+
   const png = "data:image/png;base64,iVBORw0KGgo=";
   check("image: raster base64 accepted", S.sanitizeImageDataUrl(png), png);
   check("image: svg rejected", S.sanitizeImageDataUrl("data:image/svg+xml;base64,PHN2Zz4="), null);
@@ -2895,6 +2920,217 @@ function loadChatBackgroundFeature(options = {}) {
       type: "image",
       note: "This window stays open while you choose an image. Pick one, then press Apply.",
     }
+  );
+}
+
+/* ---- custom dark palette (oled-dark feature) -------------------------- */
+
+function loadOledFeature() {
+  const shared = loadShared();
+  function makeEl() {
+    const classes = new Set();
+    const styles = new Map();
+    const attrs = new Map();
+    return {
+      classList: {
+        add(...names) {
+          for (const n of names) classes.add(n);
+        },
+        remove(...names) {
+          for (const n of names) classes.delete(n);
+        },
+        contains(name) {
+          return classes.has(name);
+        },
+        toggle(name, on) {
+          if (on === undefined) {
+            if (classes.has(name)) classes.delete(name);
+            else classes.add(name);
+          } else if (on) classes.add(name);
+          else classes.delete(name);
+        },
+      },
+      style: {
+        setProperty(k, v) {
+          styles.set(k, String(v));
+        },
+        removeProperty(k) {
+          styles.delete(k);
+        },
+        getPropertyValue(k) {
+          return styles.get(k) || "";
+        },
+      },
+      setAttribute(k, v) {
+        attrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        return attrs.has(k) ? attrs.get(k) : null;
+      },
+      removeAttribute(k) {
+        attrs.delete(k);
+      },
+    };
+  }
+  const html = makeEl();
+  html.classList.add("dark");
+  const body = makeEl();
+  let spec = null;
+  const sandbox = {
+    console,
+    document: {
+      documentElement: html,
+      body,
+      head: makeEl(),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: () => makeEl(),
+    },
+  };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.WAT_SHARED = shared;
+  sandbox.WAT = {
+    ROOT_CLASS: "wat-oled-dark",
+    BUILD: "test",
+    log() {},
+    warn() {},
+    util: {
+      setClass(el, name, on) {
+        el.classList.toggle(name, !!on);
+      },
+      el() {
+        return makeEl();
+      },
+    },
+    i18n: { t: (key, fallback) => (fallback === undefined ? key : fallback) },
+    features: {
+      register(id, s) {
+        spec = s;
+      },
+    },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(read("src/shared/defaults.js"), ctx, { filename: "src/shared/defaults.js" });
+  vm.runInContext(read("src/content/features/oled-dark.js"), ctx, {
+    filename: "src/content/features/oled-dark.js",
+  });
+  return { shared, spec: () => spec, html };
+}
+
+{
+  const f = loadOledFeature();
+  const custom = {
+    bg: "#120606",
+    surface: "#1f0b0b",
+    text: "#F5E8E8",
+    accent: "#FF4D4D",
+    bubbleOut: "#7A1F1F",
+    bubbleIn: "#1A1111",
+  };
+  const baseDark = {
+    enabled: true,
+    palette: "custom",
+    forceDarkTheme: false,
+    blackBubbles: true,
+    removeWallpaper: true,
+    roundAvatars: false,
+    custom,
+  };
+  f.spec().apply(f.shared.merge(f.shared.DEFAULTS, { dark: baseDark }));
+  check(
+    "dark: custom palette class, vars and RGB/on-accent computed",
+    [
+      f.html.classList.contains("wat-custom-palette"),
+      f.html.classList.contains("wat-black-bubbles"),
+      f.html.classList.contains("wat-soft-dark"),
+      f.html.style.getPropertyValue("--wat-p-bg"),
+      f.html.style.getPropertyValue("--wat-p-accent"),
+      f.html.style.getPropertyValue("--wat-p-accent-rgb"),
+      f.html.style.getPropertyValue("--wat-p-bubble-out-rgb"),
+      f.html.style.getPropertyValue("--wat-p-on-accent"),
+      f.html.style.getPropertyValue("--wat-p-text"),
+    ],
+    [
+      true,
+      false,
+      false,
+      "#120606",
+      "#ff4d4d",
+      "255, 77, 77",
+      "122, 31, 31",
+      "#ffffff",
+      "#f5e8e8",
+    ]
+  );
+
+  f.spec().apply(
+    f.shared.merge(f.shared.DEFAULTS, {
+      dark: Object.assign({}, baseDark, { palette: "oled" }),
+    })
+  );
+  check(
+    "dark: leaving custom palette removes class/vars, restores black bubbles",
+    [
+      f.html.classList.contains("wat-custom-palette"),
+      f.html.classList.contains("wat-black-bubbles"),
+      f.html.style.getPropertyValue("--wat-p-accent"),
+      f.html.style.getPropertyValue("--wat-p-bg"),
+    ],
+    [false, true, "", ""]
+  );
+
+  f.spec().apply(
+    f.shared.merge(f.shared.DEFAULTS, {
+      dark: Object.assign({}, baseDark, { enabled: false }),
+    })
+  );
+  check(
+    "dark: disabling removes custom palette and dark classes",
+    [
+      f.html.classList.contains("wat-oled-dark"),
+      f.html.classList.contains("wat-custom-palette"),
+      f.html.style.getPropertyValue("--wat-p-accent"),
+    ],
+    [false, false, ""]
+  );
+}
+
+/* ---- popup custom palette presets ------------------------------------- */
+
+{
+  const p = popupSandbox({ extraScripts: ["src/popup/popup.js"] });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const applyPalettePreset = vm.runInContext("applyPalettePreset", p.ctx);
+  await applyPalettePreset("red");
+  const red = p.getStored().settings.dark.custom;
+  check(
+    "popup palette: red preset stored",
+    [
+      red.bg,
+      red.surface,
+      red.text,
+      red.accent,
+      red.bubbleOut,
+      red.bubbleIn,
+      p.getEl('[data-setting="dark.custom.accent"]').value,
+    ],
+    ["#120606", "#1f0b0b", "#f5e8e8", "#ff4d4d", "#7a1f1f", "#1a1111", "#ff4d4d"]
+  );
+  await applyPalettePreset("blue");
+  check(
+    "popup palette: blue preset replaces colours",
+    (() => {
+      const b = p.getStored().settings.dark.custom;
+      return [b.accent, b.bubbleOut, b.bg];
+    })(),
+    ["#4d9dff", "#1f457a", "#060b14"]
+  );
+  await applyPalettePreset("does-not-exist");
+  check(
+    "popup palette: unknown preset ignored",
+    p.getStored().settings.dark.custom.accent,
+    "#4d9dff"
   );
 }
 

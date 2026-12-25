@@ -2,22 +2,75 @@
    Small layout tweaks. Structural selectors only — no generated class names.
    ========================================================================== */
 
-html.wat-compact-list #side [role='list'] > div {
+/* 2026 builds: the chat list is a virtualized FlatList inside #pane-side
+   (old builds: #side). Every row is absolutely placed with an inline
+   `height` + `transform: translateY(offset)`. The individual `scale` property
+   multiplies with that inline transform: with a top-left origin it scales the
+   translateY offset too, so rows stay aligned while height/padding/text all
+   become compact. `width: 100% / 0.82` compensates for the horizontal shrink.
+   Unlike CSS `zoom`, a scale transform renders children (images included)
+   uniformly and cannot clip/mis-size them relative to their circles. */
+html.wat-compact-list #pane-side [data-testid^='list-item-'],
+html.wat-compact-list #pane-side [role='row'] {
+  scale: 0.82;
+  transform-origin: left top !important;
+  width: calc(100% / 0.82) !important;
+}
+
+/* The row scale also shrinks profile pictures. Enlarge ONLY the outer avatar
+   wrapper's layout box by 1 / 0.82 (targeted through the inline --x-width /
+   --x-height variables WhatsApp sets on it). Do NOT target the image or its
+   inner squircle wrapper: squircle avatars nest a 100%-sized div > img inside
+   the outer wrapper, and resizing that inner div to 1 / 0.82 too made the
+   image overflow its circular frame (dark crescent / squashed pfp). After the
+   row's 0.82 scale the outer wrapper renders at its original 49px square. */
+html.wat-compact-list #pane-side [data-testid^='list-item-'] [style*='--x-width'] {
+  width: calc(var(--x-width, 49px) / 0.82) !important;
+  height: calc(var(--x-height, 49px) / 0.82) !important;
+}
+
+/* WhatsApp sizes the <img> itself to the original 48px rather than 100% of
+   the wrapper, so after enlarging the wrapper the photo stayed 39px inside a
+   48px circular frame (dark crescent on the right/bottom). Make the image
+   fill the enlarged wrapper so it renders as a complete 48px circle. */
+html.wat-compact-list #pane-side [data-testid^='list-item-'] [style*='--x-width'] img {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Legacy (non-virtualized) chat list only. In current builds #side still
+   wraps #pane-side, so without the :not(:has(#pane-side)) guard these old
+   avatar-size rules would shrink every avatar <img> to 32px inside its
+   larger circular frame (producing clipped/crescent-shaped profile
+   pictures). */
+html.wat-compact-list #side:not(:has(#pane-side)) [role='list'] > div {
   padding-top: 2px !important;
   padding-bottom: 2px !important;
   height: 46px !important;
 }
 
-html.wat-compact-list #side img,
-html.wat-compact-list #side [style*='background-image'] {
+html.wat-compact-list #side:not(:has(#pane-side)) img,
+html.wat-compact-list #side:not(:has(#pane-side)) [style*='background-image'] {
   width: 32px !important;
   height: 32px !important;
   margin-block: 7px !important;
 }
 
+/* Legacy layout: the whole app sat in #grid with a max-width. */
 html.wat-wide-panel #grid {
   --wat-panel-max: 1600px;
   max-width: var(--wat-panel-max) !important;
+}
+
+/* 2026 layout: WhatsApp's app shell has no #grid. The sidebar pane is a 30%
+   column capped at 566px and the conversation pane takes the rest, so widen
+   the conversation by narrowing the sidebar pane (the direct parent of
+   #side). */
+html.wat-wide-panel :has(> #side) {
+  flex: 0 0 24% !important;
+  width: 24% !important;
+  max-width: 380px !important;
+  min-width: 180px !important;
 }
 
 html.wat-wide-panel #main {
@@ -50,24 +103,35 @@ html.wat-blur-media #main [data-id]:focus-within [style*='background-image'] {
 }
 
 /* Privacy: blur the whole chat list until a row is hovered. */
-html.wat-blur-chat-list #side [role='listitem'],
-html.wat-blur-chat-list #side [role='list'] > div {
+html.wat-blur-chat-list :is(#side, #pane-side) [role='listitem'],
+html.wat-blur-chat-list :is(#side, #pane-side) [role='row'],
+html.wat-blur-chat-list :is(#side, #pane-side) [data-testid^='list-item-'],
+html.wat-blur-chat-list :is(#side, #pane-side) [role='list'] > div {
   filter: blur(5px) saturate(0.7);
   transition: filter 140ms ease;
 }
 
-html.wat-blur-chat-list #side [role='listitem']:hover,
-html.wat-blur-chat-list #side [role='listitem']:focus-within,
-html.wat-blur-chat-list #side [role='list'] > div:hover,
-html.wat-blur-chat-list #side [role='list'] > div:focus-within {
+html.wat-blur-chat-list :is(#side, #pane-side) [role='listitem']:hover,
+html.wat-blur-chat-list :is(#side, #pane-side) [role='listitem']:focus-within,
+html.wat-blur-chat-list :is(#side, #pane-side) [role='row']:hover,
+html.wat-blur-chat-list :is(#side, #pane-side) [role='row']:focus-within,
+html.wat-blur-chat-list :is(#side, #pane-side) [data-testid^='list-item-']:hover,
+html.wat-blur-chat-list :is(#side, #pane-side) [data-testid^='list-item-']:focus-within,
+html.wat-blur-chat-list :is(#side, #pane-side) [role='list'] > div:hover,
+html.wat-blur-chat-list :is(#side, #pane-side) [role='list'] > div:focus-within {
   filter: none !important;
 }
 
-/* Privacy: hide profile photos without collapsing the surrounding layout. */
-html.wat-hide-avatars #side img:not(.emoji),
-html.wat-hide-avatars #side [role='listitem'] [style*='background-image'],
+/* Privacy: hide profile photos without collapsing the surrounding layout.
+   Covers both the legacy #side chat list and the 2026 #pane-side list, plus
+   the conversation header avatar container. */
+html.wat-hide-avatars :is(#side, #pane-side) img:not(.emoji),
+html.wat-hide-avatars :is(#side, #pane-side) [style*='background-image'],
 html.wat-hide-avatars #main header img:not(.emoji),
-html.wat-hide-avatars #main header [style*='background-image'] {
+html.wat-hide-avatars #main header [style*='background-image'],
+html.wat-hide-avatars #main [data-testid="conversation-header-avatar"],
+html.wat-hide-avatars #main [data-testid="conversation-header-avatar"] img:not(.emoji),
+html.wat-hide-avatars #main [data-testid="conversation-header-avatar"] [style*='background-image'] {
   visibility: hidden !important;
 }
 

@@ -527,6 +527,52 @@ button.ghost {
   display: none !important;
 }
 
+/* ---------- custom palette ---------- */
+
+.palette-custom {
+  margin: 4px 0 8px;
+  padding: 8px 9px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.palette-custom__hint {
+  margin-bottom: 6px;
+}
+
+.palette-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.palette-presets__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin-right: 2px;
+}
+
+.palette-presets button {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.palette-presets button:hover {
+  border-color: var(--accent);
+}
+
 /* ---------- image effects panel ---------- */
 
 .fx {
