@@ -36,6 +36,15 @@ semantic versioning for the extension manifest version.
   the current chat**, **Image fit**, **Image position** and **Configured wallpapers**,
   with updated hints (IT and EN).
 
+### Changed
+
+- **Refreshed deleted-message recovery design.** Recovered messages are now compact
+  red-tinted cards aligned with the side of the conversation (incoming left, outgoing
+  right) instead of a full-width banner. Each card has a rounded pill header with a
+  small recovery icon and the "deleted message" label, the original chat/time metadata
+  beside it, readable message text, and restyled media/actions, with matching light,
+  dark/OLED and custom-palette variants.
+
 ### Bug fixes
 
 - **Compact chat list and Hide profile photos work on current WhatsApp Web.** The chat

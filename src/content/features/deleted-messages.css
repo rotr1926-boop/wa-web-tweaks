@@ -4,12 +4,17 @@
    Elements the feature creates / marks carry a `wat-` prefix and a data-*
    attribute, so these rules can never accidentally match WhatsApp's own DOM.
 
-   The restored message stays exactly where the deleted notice was, in its
-   original position in the conversation, and is painted RED. The red is the
-   whole point: it is the visual evidence that this particular message was
-   deleted by the sender. A recovered message that looked normal would be
-   indistinguishable from one that was never deleted, and quietly rewriting
-   history is exactly what this feature must not do.
+   The restored message stays where the deleted notice was, in its original
+   position in the conversation, and is painted RED. The red is the whole point:
+   it is the visual evidence that this particular message was deleted by the
+   sender. A recovered message that looked normal would be indistinguishable from
+   one that was never deleted, and quietly rewriting history is exactly what this
+   feature must not do.
+
+   Presentation: instead of a full-width banner, the recovered message is a
+   compact rounded card aligned with its side of the conversation (incoming left,
+   outgoing right). It has a pill header with a small recovery icon, the original
+   chat/time metadata beside it, then the recovered text and any restored media.
    ========================================================================== */
 
 /* The original "this message was deleted" notice, hidden once we substitute it. */
@@ -19,72 +24,109 @@
 
 /* The recovered block is appended to the message row itself, because inserting it
    inside the bubble splits WhatsApp's own text node and leaves a stray wrapper on
-   every re-render. Message rows are flex containers, so the block has to be given
-   a full line of its own — otherwise it is squeezed into a flex item next to the
-   bubble and ends up one word wide. */
+   every re-render. The row is a flex container; flex-wrap gives the card its own
+   line, and auto margins pin it to the side the bubble hangs on. */
 .wat-recovered-row {
   flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 .wat-recovered {
-  flex: 0 0 100%;
+  flex: 0 0 auto;
   box-sizing: border-box;
-  display: block;
-  margin: 2px 0;
-  padding: 6px 8px;
-  border-radius: 4px;
-  /* Evidence, not decoration. A bordered block nested inside the bubble read as a
-     red box drawn around the message, so the signal is carried by the background
-     wash alone — no border, no rail. */
-  background: rgba(220, 38, 38, 0.2);
-  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: min(78%, 560px);
+  min-width: 0;
+  margin: 3px 0;
+  padding: 8px 11px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.22), rgba(127, 29, 29, 0.16));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  color: #f5f5f5;
+  font-size: 13.5px;
   line-height: 1.45;
-  color: #f3f3f3;
+  text-align: left;
 }
 
 /* Follow the side the bubble hangs on: outgoing rows carry `data-id` "true_…". */
 .wat-recovered-row[data-id^="true_"] .wat-recovered {
-  text-align: right;
+  margin-left: auto;
+}
+
+.wat-recovered-row[data-id^="false_"] .wat-recovered {
+  margin-right: auto;
+}
+
+.wat-recovered__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
 }
 
 .wat-recovered__tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 3px;
-  padding: 0 5px;
-  border-radius: 3px;
-  /* Small and low-contrast: it must identify the row without competing with the
-     message text sitting next to it. */
-  background: rgba(248, 113, 113, 0.16);
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.18);
   color: #fca5a5;
   font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  line-height: 1.35;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.wat-recovered__tag svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.wat-recovered__meta {
+  min-width: 0;
+  color: #fca5a5;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wat-recovered__text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.42;
 }
 
 /* ---- restored media -------------------------------------------------------
-   Sits inside the same red block as the text, because it belongs to the same
-   deleted message. Sized down hard: the point is proof the file existed, not a
-   second copy of the photo sitting in the conversation. */
+   Sits inside the same card as the text, because it belongs to the same deleted
+   message. Sized down hard: the point is proof the file existed, not a second
+   copy of the photo sitting in the conversation. */
 
 .wat-recovered__media {
-  margin-top: 6px;
+  margin-top: 3px;
 }
 
 .wat-recovered__preview {
   display: block;
-  max-width: 180px;
-  max-height: 180px;
+  max-width: 200px;
+  max-height: 200px;
   width: auto;
   height: auto;
-  border-radius: 4px;
+  border-radius: 6px;
   object-fit: cover;
   background: rgba(0, 0, 0, 0.35);
 }
@@ -95,7 +137,7 @@
   max-width: 260px;
   height: 32px;
   margin-top: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.4);
 }
 
@@ -106,7 +148,7 @@ video.wat-recovered__player {
 
 .wat-recovered__file {
   padding: 6px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.35);
   color: #e8e8e8;
   font-size: 12px;
@@ -122,9 +164,9 @@ video.wat-recovered__player {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 7px;
+  padding: 3px 8px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.12);
   color: #f3f3f3;
   font-family: inherit;
@@ -142,11 +184,36 @@ video.wat-recovered__player {
   outline-offset: 1px;
 }
 
-.wat-recovered__meta {
-  margin-top: 4px;
-  color: #fca5a5;
-  font-size: 11px;
-  font-style: normal;
+/* Keep the card readable in light mode too: over a pale chat background the red
+   tint needs darker text and a slightly stronger border. */
+html:not(.wat-oled-dark) .wat-recovered {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.11), rgba(220, 38, 38, 0.06));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  color: #1f1f1f;
+}
+
+html:not(.wat-oled-dark) .wat-recovered__tag {
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+}
+
+html:not(.wat-oled-dark) .wat-recovered__meta {
+  color: #991b1b;
+  opacity: 0.9;
+}
+
+html:not(.wat-oled-dark) .wat-recovered__save {
+  background: rgba(220, 38, 38, 0.12);
+  color: #7f1d1d;
+}
+
+html:not(.wat-oled-dark) .wat-recovered__save:hover {
+  background: rgba(220, 38, 38, 0.2);
+}
+
+html:not(.wat-oled-dark) .wat-recovered__save:focus-visible {
+  outline-color: #dc2626;
 }
 
 /* ---- indicator -----------------------------------------------------------

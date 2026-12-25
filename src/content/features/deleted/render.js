@@ -12,6 +12,12 @@
   const util = NS.util;
   const classify = NS.deletedText.classify;
 
+  /* Small circular-arrow icon shown in the recovered card's "deleted" pill. */
+  const RECOVERED_ICON =
+    '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" focusable="false">' +
+    '<path fill="currentColor" d="M12 5V2L7.5 6.5 12 11V7.5a4.5 4.5 0 1 1-4.5 4.5H5A7 7 0 1 0 12 5z"/>' +
+    "</svg>";
+
   NS.deletedRender = {
     create({ cache, restoredNotices }) {
       /**
@@ -311,10 +317,12 @@
             target.classList.add("wat-deleted-original");
           }
 
-          const wrap = util.el("div", { class: "wat-recovered" }, [
-            util.el("span", { class: "wat-recovered__tag", text: tr("content_recovered_tag", "deleted") }),
-            util.el("div", { class: "wat-recovered__text", text: entry.text }),
-          ]);
+          const tag = util.el(
+            "span",
+            { class: "wat-recovered__tag", html: RECOVERED_ICON },
+            [util.el("span", { text: tr("content_recovered_tag", "deleted message") })]
+          );
+          const head = util.el("div", { class: "wat-recovered__head" }, [tag]);
 
           const bits = [];
           if (entry.chat) bits.push(entry.chat);
@@ -332,10 +340,15 @@
             }
           }
           if (bits.length) {
-            wrap.appendChild(
-              util.el("div", { class: "wat-recovered__meta", text: bits.join(" · ") })
+            head.appendChild(
+              util.el("span", { class: "wat-recovered__meta", text: bits.join(" · ") })
             );
           }
+
+          const wrap = util.el("div", { class: "wat-recovered" }, [
+            head,
+            util.el("div", { class: "wat-recovered__text", text: entry.text }),
+          ]);
 
           appendMedia(wrap, entry);
 
@@ -343,8 +356,8 @@
           /* Appended to the row rather than spliced in front of the notice: the
              notice sits inside the copyable-text block, and inserting there splits
              WhatsApp's own text node and leaves a stray wrapper behind every time the
-             row re-renders. The row is a flex container, so the block is given the
-             full line of its own by deleted-messages.css. */
+             row re-renders. deleted-messages.css wraps it to its own line and styles
+             it as a compact card aligned with the message side. */
           row.classList.add("wat-recovered-row");
           row.appendChild(wrap);
 
