@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WhatsApp</title>
+    <link rel="icon" href="data:," />
+    <style>
+      /* =====================================================================
+         Synthetic WhatsApp-Web-like demo page for README screenshots.
+         Every name, message and image is fabricated. The real extension is
+         loaded against this DOM (via tools/make-screenshots.mjs) and its
+         settings drive the look; tokens from oled-dark.css override the
+         fallbacks below.
+         ===================================================================== */
+      :root {
+        --demo-bg: #f0f2f5;
+        --demo-panel: #ffffff;
+        --demo-header: #f0f2f5;
+        --demo-text: #111b21;
+        --demo-muted: #667781;
+        --demo-line: #e9edef;
+        --demo-chip: #ffffff;
+        --demo-in: #ffffff;
+        --demo-out: #d9fdd3;
+        --demo-icon: #54656f;
+        --demo-hover: #f5f6f6;
+        --demo-active: #f0f2f5;
+        --demo-composer: #f0f2f5;
+        --demo-input-bg: #ffffff;
+        --demo-search-bg: #f0f2f5;
+        --demo-wall: #efeae2;
+        --teal: #1daa61;
+      }
+
+      html.dark {
+        --demo-bg: #111b21;
+        --demo-panel: #111b21;
+        --demo-header: #202c33;
+        --demo-text: #e9edef;
+        --demo-muted: #8696a0;
+        --demo-line: #222d34;
+        --demo-chip: #182229;
+        --demo-in: #202c33;
+        --demo-out: #005c4b;
+        --demo-icon: #aebac1;
+        --demo-hover: #202c33;
+        --demo-active: #2a3942;
+        --demo-composer: #202c33;
+        --demo-input-bg: #2a3942;
+        --demo-search-bg: #202c33;
+        --demo-wall: #0b141a;
+        --teal: #25d366;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto,
+          Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        color: var(--WDS-content-default, var(--demo-text));
+        -webkit-font-smoothing: antialiased;
+      }
+
+      svg {
+        display: block;
+        flex: none;
+      }
+
+      #app {
+        display: flex;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--WDS-background-wash-plain, var(--demo-bg));
+      }
+
+      /* ---------------- Sidebar ---------------- */
+
+      .sidebar {
+        flex: 0 0 30%;
+        width: 30%;
+        max-width: 460px;
+        min-width: 300px;
+        height: 100%;
+        display: flex;
+        border-right: 1px solid var(--WDS-lines-divider, var(--demo-line));
+      }
+
+      #side {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        background: var(--WDS-surface-elevated-default, var(--demo-panel));
+      }
+
+      .side-header {
+        flex: none;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        background: var(--WDS-surface-emphasized, var(--demo-header));
+        border-bottom: 1px solid var(--WDS-lines-divider, var(--demo-line));
+      }
+
+      .side-title {
+        flex: 1;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--WDS-content-default, var(--demo-text));
+      }
+
+      .avatar-wrap {
+        flex: none;
+        border-radius: 50%;
+        overflow: hidden;
+        display: block;
+        background: var(--avatar-placeholder-background, #dfe5e7);
+      }
+
+      .avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+
+      .avatar-wrap--36 {
+        width: 36px;
+        height: 36px;
+      }
+
+      .avatar-wrap--40 {
+        width: 40px;
+        height: 40px;
+      }
+
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        border: 0;
+        padding: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--icon, var(--demo-icon));
+        flex: none;
+      }
+
+      .search-row {
+        flex: none;
+        padding: 8px 12px 6px;
+        background: var(--WDS-surface-elevated-default, var(--demo-panel));
+      }
+
+      .search-box {
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 13px;
+        background: var(--panel-input-background, var(--demo-search-bg));
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+        font-size: 13.5px;
+      }
+
+      .chips {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px 10px;
+        background: var(--WDS-surface-elevated-default, var(--demo-panel));
+        border-bottom: 1px solid var(--WDS-lines-divider, var(--demo-line));
+      }
+
+      .chip {
+        height: 30px;
+        padding: 0 13px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        font-size: 12.5px;
+        font-weight: 500;
+        background: var(--panel-input-background, var(--demo-search-bg));
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+      }
+
+      .chip.active {
+        background: color-mix(in srgb, var(--teal) 18%, var(--WDS-surface-elevated-default, var(--demo-panel)));
+        color: var(--teal);
+      }
+
+      #pane-side {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .chat-row {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        background: var(--WDS-surface-elevated-default, var(--demo-panel));
+        border-bottom: 1px solid var(--WDS-lines-divider, var(--demo-line));
+      }
+
+      .chat-row.active {
+        background: var(--background-default-hover, var(--demo-active));
+      }
+
+      .chat-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .chat-top,
+      .chat-bottom {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .chat-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 15.5px;
+        font-weight: 500;
+        color: var(--WDS-content-default, var(--demo-text));
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chat-time {
+        flex: none;
+        font-size: 11.5px;
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+      }
+
+      .chat-row.unread .chat-time {
+        color: var(--teal);
+        font-weight: 600;
+      }
+
+      .chat-preview {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chat-preview .preview-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .badge {
+        flex: none;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 10px;
+        background: var(--teal);
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mini-tick {
+        color: var(--icon-ack, #53bdeb);
+      }
+
+      /* ---------------- Chat pane ---------------- */
+
+      .chat-pane {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+      }
+
+      #main {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        isolation: isolate;
+        background-color: var(--WDS-systems-chat-background-wallpaper, var(--demo-wall));
+      }
+
+      .doodle {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: url("{{DOODLE}}");
+        background-size: 320px 320px;
+        opacity: 0.5;
+      }
+
+      .chat-header {
+        position: relative;
+        z-index: 2;
+        flex: none;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        background: var(--WDS-surface-emphasized, var(--demo-header));
+        border-bottom: 1px solid var(--WDS-lines-divider, var(--demo-line));
+      }
+
+      .chat-avatar-link {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        display: flex;
+      }
+
+      .chat-title {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .chat-title h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--WDS-content-default, var(--demo-text));
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .chat-status {
+        font-size: 12.5px;
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+      }
+
+      .chat-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .messages {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 52px 10px;
+      }
+
+      .pill {
+        align-self: center;
+        max-width: 78%;
+        text-align: center;
+        padding: 5px 12px;
+        border-radius: 8px;
+        background: var(--WDS-systems-bubble-surface-system, var(--demo-chip));
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+        font-size: 11.5px;
+        line-height: 1.35;
+        box-shadow: 0 1px 1px rgba(11, 20, 26, 0.06);
+      }
+
+      .pill + .pill {
+        margin-top: -1px;
+      }
+
+      .msg-row {
+        display: flex;
+        width: 100%;
+      }
+
+      /* Demo-page presentation: once the extension hides the notice text, hide
+         the now-empty original bubble shell so only the recovered block shows. */
+      .msg-row .bubble:has(.wat-deleted-original) {
+        display: none;
+      }
+
+      .msg-row.in {
+        justify-content: flex-start;
+      }
+
+      .msg-row.out {
+        justify-content: flex-end;
+      }
+
+      .bubble {
+        position: relative;
+        max-width: 62%;
+        padding: 6px 9px 4px 10px;
+        border-radius: 9px;
+        font-size: 14.5px;
+        line-height: 1.4;
+        color: var(--WDS-content-default, var(--demo-text));
+        box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+        overflow-wrap: anywhere;
+      }
+
+      .message-in {
+        background: var(--WDS-systems-bubble-surface-incoming, var(--demo-in));
+        border-top-left-radius: 2px;
+      }
+
+      .message-out {
+        background: var(--WDS-systems-bubble-surface-outgoing, var(--demo-out));
+        border-top-right-radius: 2px;
+      }
+
+      .bubble .copyable-text {
+        display: block;
+      }
+
+      .bubble .text {
+        white-space: pre-wrap;
+      }
+
+      .bubble .meta {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 3px;
+        margin-top: 1px;
+        min-height: 13px;
+        font-size: 11px;
+        line-height: 1;
+        color: var(--bubble-meta, var(--demo-muted));
+      }
+
+      .ticks {
+        display: inline-flex;
+        align-items: center;
+        color: var(--icon-ack, #53bdeb);
+      }
+
+      .bubble.photo {
+        padding: 3px;
+        width: 352px;
+        max-width: 70%;
+      }
+
+      .photo-wrap {
+        display: block;
+        border-radius: 7px;
+        overflow: hidden;
+        line-height: 0;
+        background: rgba(11, 20, 26, 0.08);
+      }
+
+      .photo-wrap img {
+        display: block;
+        width: 100%;
+        height: 208px;
+        object-fit: cover;
+      }
+
+      .bubble.photo .copyable-text {
+        padding: 6px 6px 0;
+      }
+
+      .bubble.photo .meta {
+        padding: 1px 6px 3px;
+      }
+
+      .composer {
+        position: relative;
+        z-index: 2;
+        flex: none;
+        height: 62px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px;
+        background: var(--WDS-systems-chat-surface-composer, var(--demo-composer));
+      }
+
+      .composer-input {
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        background: var(--compose-input-background, var(--demo-input-bg));
+        color: var(--WDS-content-deemphasized, var(--demo-muted));
+        font-size: 14.5px;
+      }
+
+      .composer-mic {
+        flex: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--teal);
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="sidebar">
+        <div id="side">
+          <header class="side-header">
+            <span class="avatar-wrap avatar-wrap--36">
+              <img alt="" src="{{AVATAR_YOU}}" />
+            </span>
+            <span class="side-title">Chats</span>
+            <button type="button" class="icon-btn" aria-label="New chat">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.2 9.2 0 0 1-3.4-.6L3 21l1.7-5a8.1 8.1 0 0 1-.7-3.4 8.4 8.4 0 0 1 8.4-8.4 8.5 8.5 0 0 1 8.6 7.3z" />
+                <path d="M12 8v7M8.5 11.5h7" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" aria-label="Menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="1.6" />
+                <circle cx="12" cy="12" r="1.6" />
+                <circle cx="12" cy="19" r="1.6" />
+              </svg>
+            </button>
+          </header>
+
+          <div class="search-row">
+            <div class="search-box" role="search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <span>Search or start a new chat</span>
+            </div>
+          </div>
+
+          <div class="chips">
+            <span class="chip active">All</span>
+            <span class="chip">Unread</span>
+            <span class="chip">Favourites</span>
+          </div>
+
+          <div id="pane-side" aria-label="Chat list">
+            <div class="chat-row active" id="chat-row-0" data-testid="list-item-0" role="row" style="transform: translateY(0px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Maya Chen" src="{{AVATAR_MC}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Maya Chen</span>
+                  <span class="chat-time">09:46</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">Deal. See you there!</span></span>
+                  <span class="badge">2</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-1" data-testid="list-item-1" role="row" style="transform: translateY(72px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Liam Okafor" src="{{AVATAR_LO}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Liam Okafor</span>
+                  <span class="chat-time">09:12</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview">
+                    <svg class="mini-tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9"/><path d="m11 16 2 1 8-9"/></svg>
+                    <span class="preview-text">Sounds good, thanks!</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-2" data-testid="list-item-2" role="row" style="transform: translateY(144px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Sofia Rossi" src="{{AVATAR_SR}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Sofia Rossi</span>
+                  <span class="chat-time">08:57</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>
+                    <span class="preview-text">Photo</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row unread" id="chat-row-3" data-testid="list-item-3" role="row" style="transform: translateY(216px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Design Team" src="{{AVATAR_DT}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Design Team</span>
+                  <span class="chat-time">Yesterday</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">Alex: updated the mockups</span></span>
+                  <span class="badge">5</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-4" data-testid="list-item-4" role="row" style="transform: translateY(288px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Noah Williams" src="{{AVATAR_NW}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Noah Williams</span>
+                  <span class="chat-time">Yesterday</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">See you Monday!</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-5" data-testid="list-item-5" role="row" style="transform: translateY(360px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Emma Laurent" src="{{AVATAR_EL}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Emma Laurent</span>
+                  <span class="chat-time">Tue</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">Voice message</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-6" data-testid="list-item-6" role="row" style="transform: translateY(432px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Alex Kim" src="{{AVATAR_AK}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Alex Kim</span>
+                  <span class="chat-time">Mon</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">Here is the file</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-row" id="chat-row-7" data-testid="list-item-7" role="row" style="transform: translateY(504px)">
+              <span class="avatar-wrap" style="--x-width: 49px; --x-height: 49px; width: var(--x-width); height: var(--x-height)">
+                <img alt="Weekend Crew" src="{{AVATAR_WC}}" />
+              </span>
+              <div class="chat-main">
+                <div class="chat-top">
+                  <span class="chat-name">Weekend Crew</span>
+                  <span class="chat-time">Sun</span>
+                </div>
+                <div class="chat-bottom">
+                  <span class="chat-preview"><span class="preview-text">Who is in for Saturday?</span></span>
+                  <span class="badge">1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-pane">
+        <main id="main" data-testid="conversation-panel-wrapper" data-chat-theme="default">
+          <div class="doodle" data-testid="conversation-background-default_chat_wallpaper" aria-hidden="true"></div>
+
+          <header class="chat-header">
+            <span class="chat-avatar-link" data-testid="conversation-header-avatar">
+              <span class="avatar-wrap avatar-wrap--40">
+                <img alt="Maya Chen" src="{{AVATAR_MC}}" />
+              </span>
+            </span>
+            <div class="chat-title">
+              <div data-testid="conversation-info-header-chat-title">
+                <h1>Maya Chen</h1>
+              </div>
+              <div class="chat-status">online</div>
+            </div>
+            <div class="chat-actions">
+              <button type="button" class="icon-btn" aria-label="Video call">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5.5-3v9l-5.5-3z"/></svg>
+              </button>
+              <button type="button" class="icon-btn" aria-label="Search">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              </button>
+              <button type="button" class="icon-btn" aria-label="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="messages" id="message-log" role="log">
+            <div class="pill">Messages are end-to-end encrypted. Only people in this chat can read them.</div>
+            <div class="pill">TODAY</div>
+
+            <div class="msg-row in" data-id="false_15550100001@c.us_3EB0A1B2C3D4">
+              <div class="message-in bubble">
+                <div class="copyable-text"><span class="text">Hey! Is the demo still on for tomorrow?</span></div>
+                <div class="meta"><span class="time">09:41</span></div>
+              </div>
+            </div>
+
+            <div class="msg-row out" data-id="true_15550100001@c.us_3EB0A1B2C3D5">
+              <div class="message-out bubble">
+                <div class="copyable-text"><span class="text">Yes — 10:30 works for me. I'll send the slides tonight.</span></div>
+                <div class="meta">
+                  <span class="time">09:42</span>
+                  <span class="ticks" data-icon="double-check" aria-label="Read">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9"/><path d="m11 16 2 1 8-9"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="msg-row in" data-id="false_15550100001@c.us_3EB0A1B2C3D6">
+              <div class="message-in bubble photo">
+                <span class="photo-wrap">
+                  <img alt="Recovered photo" src="{{PHOTO}}" />
+                </span>
+                <div class="copyable-text"><span class="text">Found this shot from the trip!</span></div>
+                <div class="meta"><span class="time">09:44</span></div>
+              </div>
+            </div>
+
+            <div class="msg-row out" data-id="true_15550100001@c.us_3EB0A1B2C3D7">
+              <div class="message-out bubble">
+                <div class="copyable-text"><span class="text">That looks amazing! Let's use it for the cover.</span></div>
+                <div class="meta">
+                  <span class="time">09:45</span>
+                  <span class="ticks" data-icon="double-check" aria-label="Read">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9"/><path d="m11 16 2 1 8-9"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="msg-row in" data-id="false_15550100001@c.us_3EB0A1B2C3D8">
+              <div class="message-in bubble">
+                <div class="copyable-text"><span class="text">Don't forget the projector for tomorrow's demo!</span></div>
+                <div class="meta"><span class="time">09:46</span></div>
+              </div>
+            </div>
+
+            <div class="msg-row out" data-id="true_15550100001@c.us_3EB0A1B2C3D9">
+              <div class="message-out bubble">
+                <div class="copyable-text"><span class="text">Deal. See you there!</span></div>
+                <div class="meta">
+                  <span class="time">09:46</span>
+                  <span class="ticks" data-icon="double-check" aria-label="Read">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9"/><path d="m11 16 2 1 8-9"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="composer">
+            <button type="button" class="icon-btn" aria-label="Emoji">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><circle cx="9" cy="10" r="0.8" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="0.8" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <div class="composer-input" role="textbox" aria-label="Type a message">
+              <span>Type a message</span>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Attach">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.6-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
+            </button>
+            <span class="composer-mic" aria-label="Record voice message">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+            </span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

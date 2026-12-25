@@ -35,6 +35,22 @@ Italian.
 - **Backups and shortcuts** — export/import all settings (including background images),
   download recovered messages, and toggle the main features from the keyboard.
 
+## Screenshots
+
+All screenshots below use a **synthetic demo conversation** — fabricated names, messages and
+illustrations; no real chats or accounts — with the real unpacked extension loaded against
+that page. Regenerate them with `node tools/make-screenshots.mjs`.
+
+| Stock WhatsApp Web | OLED dark mode |
+|:---:|:---:|
+| ![Stock WhatsApp Web](docs/screenshots/before.png) | ![OLED dark mode](docs/screenshots/oled-dark.png) |
+| **Custom palette (Purple preset)** | **Per-chat background image** |
+| ![Custom purple palette](docs/screenshots/custom-palette.png) | ![Per-chat background image](docs/screenshots/chat-background.png) |
+| **Deleted-message recovery** | **Privacy blur (chat list + media)** |
+| ![Deleted-message recovery](docs/screenshots/deleted-messages.png) | ![Privacy blur](docs/screenshots/privacy-blur.png) |
+| **Layout tweaks** (compact list, wide panel, density, hidden read receipts) | **Settings popup** |
+| ![Layout tweaks](docs/screenshots/layout-tweaks.png) | <img src="docs/screenshots/popup.png" width="240" alt="Settings popup" /> |
+
 ## Installation
 
 WA Web Tweaks is distributed from **GitHub** as source and as ZIP archives attached to

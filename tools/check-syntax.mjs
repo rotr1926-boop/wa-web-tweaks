@@ -107,6 +107,9 @@ const htmlFiles = allFiles.filter((f) => f.endsWith(".html"));
 for (const full of htmlFiles) {
   const page = relative(ROOT, full);
   const html = readFileSync(full, "utf8");
+  // Tool-only HTML templates (e.g. tools/screenshot-fixture.html) contain
+  // build-time placeholders such as {{AVATAR_MC}} instead of final assets.
+  if (/\{\{[A-Z_]+\}\}/.test(html)) continue;
   const dir = dirname(full);
   for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     const ref = m[1];

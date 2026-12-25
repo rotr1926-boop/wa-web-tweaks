@@ -16,6 +16,7 @@
     "test": "node tools/row-sequence.test.mjs && node tools/deleted-messages.test.mjs && node tools/hardening.test.mjs",
     "smoke": "node tools/browser-smoke.mjs",
     "syntax": "node tools/check-syntax.mjs",
+    "screenshots": "node tools/make-screenshots.mjs",
     "check": "npm run syntax && npm test && npm run smoke",
     "package": "node tools/package-zip.mjs",
     "package:chrome": "node tools/package-zip.mjs --target chrome",
