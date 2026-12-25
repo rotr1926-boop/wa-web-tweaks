@@ -136,6 +136,14 @@
     for (const pane of Array.from(document.querySelectorAll("[data-wat-bg-pane]"))) {
       pane.removeAttribute("data-wat-bg-pane");
     }
+    clearPending();
+  }
+
+  /** Strip the "image is loading" marker everywhere (no CSS rule uses it). */
+  function clearPending() {
+    for (const node of Array.from(document.querySelectorAll("[data-wat-bg-pending]"))) {
+      node.removeAttribute("data-wat-bg-pending");
+    }
   }
 
   /** The conversation pane root, used to scope wallpaper-layer suppression. */
@@ -171,6 +179,9 @@
     if (pane && typeof pane.setAttribute === "function") {
       pane.setAttribute("data-wat-bg-pane", "1");
     }
+
+    // The image (if any) finished loading: the pending marker can go.
+    el.removeAttribute("data-wat-bg-pending");
 
     const safeImage = SHARED.sanitizeImageDataUrl(imageUrl);
     if (clean.type === "image" && safeImage) {
@@ -229,6 +240,11 @@
           applyItem(host, item, bg.dim, cached);
         } else {
           clearBackground();
+          // Synchronous marker so a probe run in the same tick (the popup
+          // asks right after pressing Update) reports "applying" instead of
+          // "never set": the read from storage.local takes a full round trip,
+          // on top of the debounced apply pass.
+          host.setAttribute("data-wat-bg-pending", "1");
           NS.bgStore.getImage(item.id).then((url) => {
             if (url) {
               const still = NS.S.pick(NS.S.chatBackground);
@@ -239,9 +255,11 @@
                 const freshItem = fresh.enabled ? entryFor(fresh, current) : null;
                 if (freshItem && freshItem.id === item.id) {
                   applyItem(still, freshItem, fresh.dim, url);
+                  return;
                 }
               }
             }
+            clearPending();
           });
         }
         return;
@@ -276,6 +294,9 @@
 
       const applied = host ? host.getAttribute("data-wat-chat-bg") : null;
       const painted = applied === "1" || applied === "";
+      // Read before the first await below: the report must describe the DOM
+      // as of the moment the probe was called, not one storage round trip later.
+      const paintPending = !!host && host.getAttribute("data-wat-bg-pending") === "1";
       const inlineImage = host
         ? host.style.getPropertyValue("--wat-bg-image").trim()
         : "";
@@ -329,7 +350,7 @@
           )
         );
       }
-      if (match && !applied) {
+      if (match && !painted && !paintPending) {
         problems.push(
           NS.i18n.t(
             "content_bg_problem_not_applied",
@@ -364,6 +385,7 @@
         entryId: match ? match.id : null,
         paintHostSelector: host ? NS.S.whichSelector(NS.S.chatBackground, host) : null,
         applied: painted,
+        paintPending,
         layersFound,
         layersHidden,
         imageShape,

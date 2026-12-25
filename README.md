@@ -453,7 +453,10 @@ chat is detected; for backgrounds the legacy match also adopts mis-keyed entries
 their label, and saving again re-keys them. While a custom background is painted, every
 other WhatsApp wallpaper layer in the conversation pane (colour wash, doodle sheet,
 theme assets) is hidden, so only the chosen background is visible; the popup background
-report prints a `layers` line when more than one was found.
+report prints a `layers` line when more than one was found. While a background image is
+still being read from `storage.local` the report shows `painted   applying…` and
+refreshes itself once the paint lands, so it never falsely warns that the background
+was never set.
 
 Background entries are validated at every boundary (storage load, popup editor, backup
 import and content-script paint): colours must be `#RRGGBB`, gradients must use an allowed

@@ -22,6 +22,12 @@ semantic versioning for the extension manifest version.
   the descendants the old rules covered, so the custom image and WhatsApp's default
   wallpaper can no longer both be visible. The popup background report gained a
   `layers` line showing how many layers were found and hidden.
+- **The background report no longer claims "data-wat-chat-bg was never set" while an
+  image is loading.** The report is requested right after pressing Update, before the
+  debounced apply pass and the `storage.local` image read finish. The paint host now
+  carries a pending marker during that read, the report shows `painted   applying…`
+  instead of a false warning, and the popup refreshes the report once the paint lands
+  instead of sticking on a misleading message.
 - **Image file pickers no longer lose their selection in the action popup.** On
   platforms where opening the native file dialog closes the popup, choosing a wallpaper
   image (per-chat or global default) or an imported backup never reached the change

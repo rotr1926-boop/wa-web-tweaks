@@ -1999,11 +1999,14 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
 
 /* ---- background resolution / default fallback probe ----------------- */
 
-function loadChatBackgroundFeature() {
+function loadChatBackgroundFeature(options = {}) {
   const shared = loadShared();
   const attrs = new Map();
   const paneAttrs = new Map();
   const styleProps = new Map();
+  /** Deferred reads for the pending-paint test: the first get waits for release(). */
+  const pendingGets = [];
+  let deferredGetUsed = false;
   const pane = {
     setAttribute(k, v) {
       paneAttrs.set(k, String(v));
@@ -2061,6 +2064,9 @@ function loadChatBackgroundFeature() {
         if (sel === "[data-wat-bg-pane]") {
           return paneAttrs.has("data-wat-bg-pane") ? [pane] : [];
         }
+        if (sel === "[data-wat-bg-pending]") {
+          return attrs.get("data-wat-bg-pending") === "1" ? [host] : [];
+        }
         if (sel === LAYER_SEL) return layers;
         return [];
       },
@@ -2069,6 +2075,12 @@ function loadChatBackgroundFeature() {
       storage: {
         local: {
           async get(key) {
+            if (options.deferFirstGet && !deferredGetUsed && typeof key === "string") {
+              deferredGetUsed = true;
+              return new Promise((resolve) => {
+                pendingGets.push(() => resolve(key in storage ? { [key]: storage[key] } : {}));
+              });
+            }
             if (typeof key === "string") return key in storage ? { [key]: storage[key] } : {};
             return Object.assign({}, storage);
           },
@@ -2129,6 +2141,9 @@ function loadChatBackgroundFeature() {
     },
     setLayers(next) {
       layers = next;
+    },
+    releaseStorage() {
+      while (pendingGets.length) pendingGets.shift()();
     },
     setBackgrounds(backgrounds) {
       currentSettings = shared.merge(shared.DEFAULTS, { backgrounds });
@@ -2276,6 +2291,84 @@ function loadChatBackgroundFeature() {
     "backgrounds: pane marker cleared with the background",
     [f.attrs.has("data-wat-chat-bg"), f.paneAttrs.has("data-wat-bg-pane")],
     [false, false]
+  );
+}
+
+/* ---- probe during the async image read reports "applying", not a false
+       "data-wat-chat-bg was never set" ----------------------------------- */
+
+{
+  const f = loadChatBackgroundFeature({ deferFirstGet: true });
+  const img = "data:image/jpeg;base64,AAAA";
+  f.storage["watBg:img1"] = img;
+  f.setChat({ key: "amore", jid: null, label: "amore", source: "header" });
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    items: [
+      { id: "img1", key: "amore", label: "amore", type: "image", value: "", fit: "cover", at: 1 },
+    ],
+  });
+
+  // The storage read for the image has not resolved yet: the host carries the
+  // pending marker and no wallpaper attribute, exactly like the report the
+  // user saw right after pressing Update.
+  let report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: probe during image read reports pending, no false problem",
+    [
+      report.entryId,
+      report.applied,
+      report.paintPending,
+      report.imageInStorage,
+      report.problems.length,
+    ],
+    ["img1", false, true, true, 0]
+  );
+  check(
+    "backgrounds: host marked pending while the image loads",
+    [f.attrs.get("data-wat-bg-pending"), f.attrs.has("data-wat-chat-bg")],
+    ["1", false]
+  );
+
+  // Let the storage read resolve: the image paints and the pending marker goes.
+  f.releaseStorage();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: probe settles to applied after image read",
+    [report.applied, report.paintPending, report.problems.length, f.attrs.has("data-wat-bg-pending")],
+    [true, false, 0, false]
+  );
+  check(
+    "backgrounds: image data URL painted and pane marked",
+    [
+      (f.styleProps.get("--wat-bg-image") || "").endsWith(
+        'url("data:image/jpeg;base64,AAAA")'
+      ),
+      f.paneAttrs.get("data-wat-bg-pane"),
+    ],
+    [true, "1"]
+  );
+
+  // A genuinely unpainted entry (no image stored, nothing pending) still
+  // reports the real problem instead of hiding it.
+  f.storage = {};
+  const g = loadChatBackgroundFeature();
+  g.setChat({ key: "amore", jid: null, label: "amore", source: "header" });
+  g.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    items: [
+      { id: "gone", key: "amore", label: "amore", type: "image", value: "", fit: "cover", at: 1 },
+    ],
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  report = await g.NS.backgrounds.probe();
+  check(
+    "backgrounds: missing image still reported after settle",
+    [report.applied, report.paintPending, report.imageInStorage, report.problems.length > 0],
+    [false, false, false, true]
   );
 }
 
@@ -2428,6 +2521,68 @@ function loadChatBackgroundFeature() {
     "popup backgrounds: save re-keys the adopted entry",
     items.map((i) => [i.id, i.key, i.label, i.type, i.value]),
     [["bg-x", "amore", "amore", "color", "#123456"]]
+  );
+}
+
+{
+  const base = {
+    chatKey: "amore",
+    chatLabel: "amore",
+    entryFound: true,
+    entrySource: "chat",
+    defaultUsed: false,
+    entryType: "image",
+    entryId: "bg-1",
+    paintHostSelector: '[data-testid="conversation-background-default_chat_wallpaper"]',
+    layersFound: 1,
+    layersHidden: 0,
+    imageShape: "data-url (260 KB)",
+    imageInStorage: true,
+    storedKb: 260,
+    problems: [],
+  };
+  let probes = 0;
+  const p = popupSandbox({
+    extraScripts: ["src/popup/popup.js"],
+    tabResponder: (msg) => {
+      if (msg.type !== "backgrounds-probe") return null;
+      probes++;
+      return {
+        ok: true,
+        report:
+          probes === 1
+            ? Object.assign({}, base, { applied: false, paintPending: true })
+            : Object.assign({}, base, { applied: true, paintPending: false }),
+      };
+    },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  p.setTabs([{ id: 4 }]);
+
+  const renderBackgroundStatus = vm.runInContext("renderBackgroundStatus", p.ctx);
+  // The fake DOM keeps appended lines as children instead of aggregating
+  // textContent, so read the lines the way a user would see them.
+  const box = p.getEl("#bg-status");
+  const readLines = (from) =>
+    box.children
+      .slice(from)
+      .map((c) => c.textContent)
+      .join("\n");
+  const beforeFirst = box.children.length;
+  await renderBackgroundStatus();
+  const firstLines = readLines(beforeFirst);
+  const afterFirst = box.children.length;
+  check(
+    "popup backgrounds: pending paint shown as applying, not 'never set'",
+    [firstLines.includes("painted   applying…"), /never set|not set|was never/.test(firstLines)],
+    [true, false]
+  );
+  await new Promise((resolve) => setTimeout(resolve, 650));
+  const secondLines = readLines(afterFirst);
+  check(
+    "popup backgrounds: status refreshes to applied after the paint lands",
+    [probes >= 2, secondLines.includes("painted   yes"), secondLines.includes("applying")],
+    [true, true, false]
   );
 }
 

@@ -149,6 +149,9 @@
   "popup_backup": {
     "message": "Backup"
   },
+  "popup_bg_applying": {
+    "message": "applying…"
+  },
   "popup_bg_applied": {
     "message": "Background applied to \"$1\"."
   },

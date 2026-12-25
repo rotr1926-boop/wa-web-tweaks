@@ -254,6 +254,8 @@ async function removeDefaultBackground() {
  * Sits next to the image picker rather than in Advanced: if someone picks an image
  * and nothing happens, this is the first thing to read.
  */
+let bgStatusTimer = 0;
+
 async function renderBackgroundStatus() {
   const box = $("#bg-status");
   const res = await toTab({ type: "backgrounds-probe" });
@@ -301,9 +303,20 @@ async function renderBackgroundStatus() {
   );
   add(
     t("popup_bg_report_painted", "painted   $1", [
-      r.applied ? t("popup_bg_report_yes", "yes") : t("popup_bg_report_no", "no"),
+      r.paintPending
+        ? t("popup_bg_applying", "applying…")
+        : r.applied
+          ? t("popup_bg_report_yes", "yes")
+          : t("popup_bg_report_no", "no"),
     ])
   );
+  // The paint is one debounced pass plus a storage.local round trip behind the
+  // probe. Come back once and report the settled state instead of a scary
+  // "never set" for the fraction of a second where nothing is on screen yet.
+  if (r.paintPending) {
+    clearTimeout(bgStatusTimer);
+    bgStatusTimer = setTimeout(renderBackgroundStatus, 500);
+  }
   if (r.layersFound > 1) {
     add(
       t("popup_bg_report_layers", "layers    $1 found, $2 hidden", [
