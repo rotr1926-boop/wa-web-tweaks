@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title data-i18n="extName">WA Web Tweaks</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="head__row">
+        <h1 class="head__title">WA Web Tweaks</h1>
+        <span class="head__ver" id="version">–</span>
+      </div>
+      <div class="head__status" id="wa-status" data-i18n="popup_waiting">waiting for WhatsApp Web…</div>
+    </header>
+
+    <!-- Deleted-message recovery is off by default and its switch used to sit
+         halfway down a scrolling popup, which made the feature read as missing
+         entirely. One click from the top, with the live count on it. -->
+    <button
+      type="button"
+      class="quick"
+      id="quick-recovery"
+      aria-pressed="false"
+      title="Turn deleted-message recovery on or off"
+      data-i18n-title="popup_quick_toggle_title"
+    >
+      <span class="quick__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" focusable="false">
+          <path
+            fill="currentColor"
+            d="M12 5V2L7.5 6.5 12 11V7.5a4.5 4.5 0 1 1-4.5 4.5H5A7 7 0 1 0 12 5z"
+          />
+        </svg>
+      </span>
+      <span class="quick__label">
+        <span class="quick__name" data-i18n="popup_quick_name">Deleted-message recovery</span>
+        <span class="quick__state" id="quick-recovery-state" data-i18n="popup_quick_off">Off</span>
+      </span>
+      <span class="quick__switch" aria-hidden="true"></span>
+    </button>
+
+    <main class="body">
+      <!-- ======================= APPEARANCE ======================= -->
+      <section class="group">
+        <h2 class="group__title" data-i18n="popup_appearance">Appearance</h2>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_oled_dark">OLED dark mode</span>
+            <span class="row__hint" data-i18n="popup_oled_dark_hint">True black (#000000) across every surface</span>
+          </span>
+          <input type="checkbox" data-setting="dark.enabled" />
+        </label>
+
+        <div class="sub" data-requires="dark.enabled">
+          <label class="row">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_palette">Palette</span>
+            </span>
+            <select data-setting="dark.palette">
+              <option value="oled" data-i18n="popup_palette_oled">OLED black (pure)</option>
+              <option value="soft" data-i18n="popup_palette_soft">Soft black (#0a0a0a)</option>
+            </select>
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_force_dark">Force WhatsApp's dark theme</span>
+              <span class="row__hint" data-i18n="popup_force_dark_hint">
+                Required: without it WhatsApp does not apply its own dark variables
+              </span>
+            </span>
+            <input type="checkbox" data-setting="dark.forceDarkTheme" />
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_black_bubbles">Pure black bubbles</span>
+              <span class="row__hint" data-i18n="popup_black_bubbles_hint">Messages on #000 too, no outline</span>
+            </span>
+            <input type="checkbox" data-setting="dark.blackBubbles" />
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_remove_wallpaper">Remove doodle wallpaper</span>
+              <span class="row__hint" data-i18n="popup_remove_wallpaper_hint">WhatsApp's built-in chat texture</span>
+            </span>
+            <input type="checkbox" data-setting="dark.removeWallpaper" />
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_round_avatars">Perfectly round avatars</span>
+            </span>
+            <input type="checkbox" data-setting="dark.roundAvatars" />
+          </label>
+        </div>
+      </section>
+
+      <!-- ======================= LAYOUT ======================= -->
+      <section class="group">
+        <h2 class="group__title" data-i18n="popup_layout">Layout</h2>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_compact_list">Compact chat list</span>
+            <span class="row__hint" data-i18n="popup_compact_list_hint">Tighter rows, more chats on screen</span>
+          </span>
+          <input type="checkbox" data-setting="ui.compactList" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_wide_panel">Wide conversation panel</span>
+            <span class="row__hint" data-i18n="popup_wide_panel_hint">Make use of large screens</span>
+          </span>
+          <input type="checkbox" data-setting="ui.widePanel" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_hide_receipts">Hide read receipts</span>
+          </span>
+          <input type="checkbox" data-setting="ui.hideReadReceipts" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_blur_media">Blur media until hover</span>
+            <span class="row__hint" data-i18n="popup_blur_media_hint">
+              Photos, videos and thumbnails stay blurred until you hover the message
+            </span>
+          </span>
+          <input type="checkbox" data-setting="ui.blurMedia" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_blur_chats">Blur chat list until hover</span>
+            <span class="row__hint" data-i18n="popup_blur_chats_hint">Useful when sharing your screen or recording</span>
+          </span>
+          <input type="checkbox" data-setting="ui.blurChatList" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_privacy_mode">Privacy mode</span>
+            <span class="row__hint" data-i18n="popup_privacy_mode_hint">Blur the whole app until you turn it off (shortcut: Alt+Shift+P)</span>
+          </span>
+          <input type="checkbox" data-setting="ui.privacyMode" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_auto_blur">Blur when window loses focus</span>
+            <span class="row__hint" data-i18n="popup_auto_blur_hint">Only while this browser window is in the background</span>
+          </span>
+          <input type="checkbox" data-setting="ui.autoBlurOnBlur" />
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_hide_avatars">Hide profile photos</span>
+            <span class="row__hint" data-i18n="popup_hide_avatars_hint">Sidebar and conversation header only</span>
+          </span>
+          <input type="checkbox" data-setting="ui.hideAvatars" />
+        </label>
+
+        <label class="row">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_font_size">Chat text size</span>
+            <span class="row__hint" data-i18n="popup_font_size_hint">Default keeps WhatsApp's own size</span>
+          </span>
+          <select data-setting="ui.fontSize" data-number="1">
+            <option value="0" data-i18n="popup_default">Default</option>
+            <option value="13">13 px</option>
+            <option value="14">14 px</option>
+            <option value="15">15 px</option>
+            <option value="16">16 px</option>
+            <option value="17">17 px</option>
+            <option value="18">18 px</option>
+            <option value="20">20 px</option>
+          </select>
+        </label>
+
+        <label class="row">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_message_spacing">Message spacing</span>
+            <span class="row__hint" data-i18n="popup_message_spacing_hint">Extra vertical gap between messages; default keeps WhatsApp's own</span>
+          </span>
+          <input type="range" min="0" max="16" step="1" data-setting="ui.messageSpacing" data-number="1" />
+        </label>
+
+        <label class="row">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_bubble_width">Bubble width</span>
+            <span class="row__hint" data-i18n="popup_bubble_width_hint">Maximum width of message bubbles; default keeps WhatsApp's own</span>
+          </span>
+          <select data-setting="ui.bubbleWidth" data-number="1">
+            <option value="0" data-i18n="popup_default">Default</option>
+            <option value="45">45%</option>
+            <option value="55">55%</option>
+            <option value="65">65%</option>
+            <option value="75">75%</option>
+            <option value="85">85%</option>
+            <option value="100">100%</option>
+          </select>
+        </label>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_last_seen">Always show last seen</span>
+            <span class="row__hint" data-i18n="popup_last_seen_hint">
+              Re-displays the last-seen line after WhatsApp hides it. Shows only
+              what WhatsApp already displayed to you — never hidden contacts.
+            </span>
+          </span>
+          <input type="checkbox" data-setting="lastSeen.enabled" />
+        </label>
+      </section>
+
+      <!-- ================ DELETED MESSAGES ================ -->
+      <section class="group">
+        <h2 class="group__title" data-i18n="popup_deleted_section">Deleted messages</h2>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_recover_deleted">Recover deleted messages</span>
+            <span class="row__hint" data-i18n="popup_recover_deleted_hint">
+              Remembers the text of messages you have already read and restores it in
+              place, painted red. Local only, never sent anywhere.
+            </span>
+          </span>
+          <input type="checkbox" data-setting="deleted.enabled" />
+        </label>
+
+        <div class="sub" data-requires="deleted.enabled">
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_only_incoming">Only messages deleted by others</span>
+              <span class="row__hint" data-i18n="popup_only_incoming_hint">Do not restore the ones you deleted yourself</span>
+            </span>
+            <input type="checkbox" data-setting="deleted.onlyIncoming" />
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_cache_media">Cache photos, audio and video</span>
+              <span class="row__hint" data-i18n="popup_cache_media_hint">Keeps media bytes you have already seen so deleted attachments can still be shown. Stored locally in the extension.</span>
+            </span>
+            <input type="checkbox" data-setting="deleted.cacheMedia" />
+          </label>
+
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_remember_reloads">Remember across reloads</span>
+              <span class="row__hint" data-i18n="popup_remember_reloads_hint">For the browser session only, gone when you close it</span>
+            </span>
+            <input type="checkbox" data-setting="deleted.persistInSession" />
+          </label>
+
+          <h3 class="sub-title" data-i18n="popup_media_limits">Media cache limits</h3>
+          <label class="row">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_media_max_files">Maximum files</span>
+            </span>
+            <input type="number" min="1" max="5000" step="1" data-setting="media.maxFiles" data-number="1" />
+          </label>
+          <label class="row">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_media_max_bytes">Maximum size</span>
+            </span>
+            <select data-setting="media.maxBytes" data-number="1">
+              <option value="52428800">50 MB</option>
+              <option value="104857600">100 MB</option>
+              <option value="262144000">250 MB</option>
+              <option value="536870912">500 MB</option>
+              <option value="1073741824">1 GB</option>
+              <option value="2147483648">2 GB</option>
+            </select>
+          </label>
+          <label class="row">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_media_max_age">Delete after (days)</span>
+              <span class="row__hint" data-i18n="popup_media_max_age_hint">0 keeps entries until the count or size limit is reached</span>
+            </span>
+            <input type="number" min="0" max="3650" step="1" data-setting="media.maxAgeDays" data-number="1" />
+          </label>
+          <label class="row row--switch">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_media_clear_startup">Clear on startup</span>
+              <span class="row__hint" data-i18n="popup_media_clear_startup_hint">Empty cached media when the browser profile starts</span>
+            </span>
+            <input type="checkbox" data-setting="media.clearOnStartup" />
+          </label>
+
+          <div class="stats" id="deleted-stats"></div>
+          <div class="stats" id="media-stats"></div>
+          <div class="stats" id="media-detail"></div>
+          <div class="recovered-list" id="deleted-recent" hidden></div>
+
+          <div class="actions">
+            <button type="button" id="btn-copy-recovered" data-i18n="popup_copy_recovered">Copy recovered</button>
+            <button type="button" id="btn-download-recovered" data-i18n="popup_download_txt">Download .txt</button>
+            <button type="button" id="btn-clear-cache" class="danger" data-i18n="popup_clear_cache">Clear text cache</button>
+            <button type="button" id="btn-clear-media" class="ghost" data-i18n="popup_clear_media_cache">Clear media cache</button>
+          </div>
+          <div class="note" id="deleted-note"></div>
+
+          <details class="details">
+            <summary data-i18n="popup_advanced">Advanced</summary>
+            <label class="row row--stack">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_custom_regex">Custom "deleted" regex</span>
+                <span class="row__hint" data-i18n-html="popup_custom_regex_hint">
+                  Only if WhatsApp uses a language this build does not know. Example:
+                  <code>this message.*deleted</code>
+                </span>
+              </span>
+              <input type="text" data-setting="deleted.customPattern" spellcheck="false" />
+            </label>
+          </details>
+        </div>
+      </section>
+
+      <!-- ================ CHAT BACKGROUNDS ================ -->
+      <section class="group">
+        <h2 class="group__title" data-i18n="popup_backgrounds_section">Per-chat backgrounds</h2>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_custom_backgrounds">Custom backgrounds</span>
+          </span>
+          <input type="checkbox" data-setting="backgrounds.enabled" />
+        </label>
+
+        <div class="sub" data-requires="backgrounds.enabled">
+          <label class="row">
+            <span class="row__label">
+              <span class="row__name" data-i18n="popup_image_dimming">Image dimming</span>
+              <span class="row__hint" data-i18n="popup_image_dimming_hint">Keeps message text readable</span>
+            </span>
+            <input type="range" min="0" max="0.8" step="0.05" data-setting="backgrounds.dim" />
+          </label>
+
+          <h3 class="sub-title" data-i18n="popup_default_background">Default background</h3>
+          <div class="editor" id="bg-default-editor">
+            <div class="row__hint" data-i18n="popup_default_background_hint">Shown in chats without their own background.</div>
+
+            <label class="row">
+              <span class="row__label"><span class="row__name" data-i18n="popup_type">Type</span></span>
+              <select id="bg-default-type">
+                <option value="color" data-i18n="popup_type_color">Solid colour</option>
+                <option value="image" data-i18n="popup_type_image">Image</option>
+                <option value="gradient" data-i18n="popup_type_gradient">Gradient (CSS)</option>
+                <option value="none" data-i18n="popup_type_none">None (pure black)</option>
+              </select>
+            </label>
+
+            <label class="row" data-default-bg-for="color">
+              <span class="row__label"><span class="row__name" data-i18n="popup_colour">Colour</span></span>
+              <input type="color" id="bg-default-color" value="#0a0a0a" />
+            </label>
+
+            <div class="row" data-default-bg-for="image">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_image">Image</span>
+                <span class="row__hint" id="bg-default-image-name" data-i18n="popup_image_none">none</span>
+              </span>
+              <span class="filepick">
+                <button type="button" id="btn-default-bg-image" class="ghost" data-i18n="popup_choose_image">Choose image…</button>
+                <input type="file" id="bg-default-image" accept="image/*" hidden />
+              </span>
+            </div>
+
+            <label class="row" data-default-bg-for="image gradient">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_fit">Fit</span>
+              </span>
+              <select id="bg-default-fit">
+                <option value="cover" data-i18n="popup_fit_cover">Cover</option>
+                <option value="contain" data-i18n="popup_fit_contain">Contain</option>
+              </select>
+            </label>
+
+            <label class="row row--stack" data-default-bg-for="gradient">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_gradient">CSS gradient</span>
+                <span class="row__hint" data-i18n-html="popup_gradient_hint">e.g. <code>linear-gradient(160deg, #0f2027, #2c5364)</code></span>
+              </span>
+              <input type="text" id="bg-default-gradient" spellcheck="false" />
+            </label>
+
+            <div class="actions">
+              <button type="button" id="btn-default-bg-save" data-i18n="popup_apply_default">Set default background</button>
+              <button type="button" id="btn-default-bg-clear" class="ghost" data-i18n="popup_remove_default">Remove default background</button>
+            </div>
+            <div class="note" id="bg-default-note"></div>
+          </div>
+
+          <div class="detect" id="bg-detect">
+            <div class="detect__label" data-i18n="popup_current_chat">Current chat</div>
+            <div class="detect__value" id="bg-chat-name" data-i18n="popup_no_chat_open">no chat open</div>
+            <div class="detect__hint" id="bg-chat-key"></div>
+            <button type="button" id="btn-detect" data-i18n="popup_detect">Detect</button>
+          </div>
+
+          <div class="editor" id="bg-editor">
+            <p class="nowarn" id="bg-nowarn" data-i18n-html="popup_nowarn" hidden>
+              No chat detected, so there is nothing to attach a background to. Open a
+              conversation in WhatsApp, then press <b>Detect</b> above. If a chat is
+              already open, reload the WhatsApp tab (Ctrl+Shift+R) so the extension
+              re-injects.
+            </p>
+
+            <label class="row">
+              <span class="row__label"><span class="row__name" data-i18n="popup_type">Type</span></span>
+              <select id="bg-type">
+                <option value="color" data-i18n="popup_type_color">Solid colour</option>
+                <option value="image" data-i18n="popup_type_image">Image</option>
+                <option value="gradient" data-i18n="popup_type_gradient">Gradient (CSS)</option>
+                <option value="none" data-i18n="popup_type_none">None (pure black)</option>
+              </select>
+            </label>
+
+            <label class="row" data-bg-for="color">
+              <span class="row__label"><span class="row__name" data-i18n="popup_colour">Colour</span></span>
+              <input type="color" id="bg-color" value="#0a0a0a" />
+            </label>
+
+            <div class="row" data-bg-for="image">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_image">Image</span>
+                <span class="row__hint" id="bg-image-name" data-i18n="popup_image_none">none</span>
+              </span>
+              <!-- A native file input squeezed into 150px reads as a disabled
+                   control, which made it look like picking a photo was impossible.
+                   Real button in front, input kept only to receive the change. -->
+              <span class="filepick">
+                <button type="button" id="btn-bg-image" class="ghost" data-i18n="popup_choose_image">Choose image…</button>
+                <input type="file" id="bg-image" accept="image/*" hidden />
+              </span>
+            </div>
+
+            <label class="row" data-bg-for="image gradient">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_fit">Fit</span>
+              </span>
+              <select id="bg-fit">
+                <option value="cover" data-i18n="popup_fit_cover">Cover</option>
+                <option value="contain" data-i18n="popup_fit_contain">Contain</option>
+              </select>
+            </label>
+
+            <label class="row row--stack" data-bg-for="gradient">
+              <span class="row__label">
+                <span class="row__name" data-i18n="popup_gradient">CSS gradient</span>
+                <span class="row__hint" data-i18n-html="popup_gradient_hint">e.g. <code>linear-gradient(160deg, #0f2027, #2c5364)</code></span>
+              </span>
+              <input type="text" id="bg-gradient" spellcheck="false" />
+            </label>
+
+            <div class="actions">
+              <button type="button" id="btn-bg-save" data-i18n="popup_apply_chat">Apply to this chat</button>
+              <button type="button" id="btn-bg-clear" class="ghost" data-i18n="popup_remove_background">Remove background</button>
+            </div>
+            <div class="note" id="bg-note"></div>
+          </div>
+
+          <h3 class="sub-title" data-i18n="popup_configured">Configured</h3>
+          <div id="bg-list" class="bg-list"></div>
+          <div class="note" id="bg-usage"></div>
+          <div id="bg-status" class="diag" hidden></div>
+        </div>
+      </section>
+
+      <!-- ================ ADVANCED ================ -->
+      <section class="group">
+        <h2 class="group__title" data-i18n="popup_advanced_section">Advanced</h2>
+
+        <label class="row row--switch">
+          <span class="row__label">
+            <span class="row__name" data-i18n="popup_debug_mode">Debug mode</span>
+            <span class="row__hint" data-i18n="popup_debug_mode_hint">Detailed logs in the page console</span>
+          </span>
+          <input type="checkbox" data-setting="advanced.debug" />
+        </label>
+
+        <div class="actions">
+          <button type="button" id="btn-diagnostics" data-i18n="popup_open_diagnostics">Open diagnostics</button>
+          <button type="button" id="btn-copy-diag" data-i18n="popup_copy_report">Copy report</button>
+          <button type="button" id="btn-reset" class="danger" data-i18n="popup_reset_all">Reset everything</button>
+        </div>
+
+        <h3 class="sub-title" data-i18n="popup_backup">Backup</h3>
+        <div class="actions">
+          <button type="button" id="btn-export" data-i18n="popup_export_settings">Export settings</button>
+          <button type="button" id="btn-import" class="ghost" data-i18n="popup_import_settings">Import settings</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
+        </div>
+        <div class="note" id="backup-note"></div>
+
+        <div id="dark-status" class="diag" hidden></div>
+        <div id="diag-output" class="diag" hidden></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span id="foot-note" data-i18n="popup_footer">No servers · no telemetry · no account</span>
+    </footer>
+
+    <script src="../shared/defaults.js"></script>
+    <script src="../shared/i18n.js"></script>
+    <script src="core.js"></script>
+    <script src="deleted.js"></script>
+    <script src="backgrounds.js"></script>
+    <script src="advanced.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

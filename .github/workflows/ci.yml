@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax, manifest and asset check
+        run: node tools/check-syntax.mjs
+      - name: Unit and feature tests
+        run: node tools/row-sequence.test.mjs && node tools/deleted-messages.test.mjs && node tools/hardening.test.mjs
+      - name: Real-browser smoke test
+        run: node tools/browser-smoke.mjs --require-browser
+      - name: Build release packages
+        run: node tools/package-zip.mjs --target all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-zips
+          path: |
+            wa-web-tweaks-*.zip
+            !wa-web-tweaks-*-firefox.zip
+            wa-web-tweaks-*-firefox.zip
+          if-no-files-found: error

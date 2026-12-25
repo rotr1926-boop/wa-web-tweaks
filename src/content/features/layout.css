@@ -1,0 +1,101 @@
+/* =============================================================================
+   Small layout tweaks. Structural selectors only — no generated class names.
+   ========================================================================== */
+
+html.wat-compact-list #side [role='list'] > div {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  height: 46px !important;
+}
+
+html.wat-compact-list #side img,
+html.wat-compact-list #side [style*='background-image'] {
+  width: 32px !important;
+  height: 32px !important;
+  margin-block: 7px !important;
+}
+
+html.wat-wide-panel #grid {
+  --wat-panel-max: 1600px;
+  max-width: var(--wat-panel-max) !important;
+}
+
+html.wat-wide-panel #main {
+  max-width: none !important;
+}
+
+/* Read receipts: the double blue tick next to outgoing messages. */
+html.wat-no-read-receipts #main .message-out [data-icon='double-check'],
+html.wat-no-read-receipts #main .message-out [data-icon='double-check-late'],
+html.wat-no-read-receipts #main .message-out svg[data-icon^='double-check'] {
+  display: none !important;
+}
+
+/* Privacy: hide photos, videos and thumbnails until the message is hovered.
+   Scoped to message rows so avatars and the app chrome stay readable. */
+html.wat-blur-media #main [data-id] img:not(.emoji):not([data-plain-text]),
+html.wat-blur-media #main [data-id] video,
+html.wat-blur-media #main [data-id] [style*='background-image'] {
+  filter: blur(16px) saturate(0.7) !important;
+  transition: filter 160ms ease !important;
+}
+
+html.wat-blur-media #main [data-id]:hover img:not(.emoji):not([data-plain-text]),
+html.wat-blur-media #main [data-id]:focus-within img:not(.emoji):not([data-plain-text]),
+html.wat-blur-media #main [data-id]:hover video,
+html.wat-blur-media #main [data-id]:focus-within video,
+html.wat-blur-media #main [data-id]:hover [style*='background-image'],
+html.wat-blur-media #main [data-id]:focus-within [style*='background-image'] {
+  filter: none !important;
+}
+
+/* Privacy: blur the whole chat list until a row is hovered. */
+html.wat-blur-chat-list #side [role='listitem'],
+html.wat-blur-chat-list #side [role='list'] > div {
+  filter: blur(5px) saturate(0.7);
+  transition: filter 140ms ease;
+}
+
+html.wat-blur-chat-list #side [role='listitem']:hover,
+html.wat-blur-chat-list #side [role='listitem']:focus-within,
+html.wat-blur-chat-list #side [role='list'] > div:hover,
+html.wat-blur-chat-list #side [role='list'] > div:focus-within {
+  filter: none !important;
+}
+
+/* Privacy: hide profile photos without collapsing the surrounding layout. */
+html.wat-hide-avatars #side img:not(.emoji),
+html.wat-hide-avatars #side [role='listitem'] [style*='background-image'],
+html.wat-hide-avatars #main header img:not(.emoji),
+html.wat-hide-avatars #main header [style*='background-image'] {
+  visibility: hidden !important;
+}
+
+/* Privacy mode: blur the whole app until turned off. Auto-blur applies the same
+   treatment only while this browser window/tab is in the background. */
+html.wat-privacy-mode #app,
+html.wat-privacy-mode body > div:first-child,
+html.wat-auto-blur #app,
+html.wat-auto-blur body > div:first-child {
+  filter: blur(14px) saturate(0.7) !important;
+  transition: filter 160ms ease !important;
+}
+
+/* Chat text size; the custom property is set by layout.js. */
+html.wat-chat-font #main [data-id] .copyable-text,
+html.wat-chat-font #main [data-id] .text {
+  font-size: var(--wat-chat-font-size) !important;
+}
+
+/* Conversation density: extra vertical gap between message rows. */
+html.wat-message-spacing #main [data-id] {
+  margin-top: var(--wat-message-spacing) !important;
+  margin-bottom: var(--wat-message-spacing) !important;
+}
+
+/* Maximum bubble width, as a percentage of the conversation pane. */
+html.wat-bubble-width #main [data-id] .message-in,
+html.wat-bubble-width #main [data-id] .message-out,
+html.wat-bubble-width #main [data-id] .copyable-text {
+  max-width: var(--wat-bubble-width) !important;
+}

@@ -1,0 +1,27 @@
+/* =============================================================================
+   Per-chat custom background.
+
+   Painted on WhatsApp's own wallpaper layer (the element carrying
+   `data-asset-chat-background-light`), so it sits underneath the bubbles with no
+   z-index fights. Everything is driven by custom properties set from JS.
+   ========================================================================== */
+
+[data-wat-chat-bg] {
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: var(--wat-bg-size, cover) !important;
+  background-color: var(--wat-bg-color, transparent) !important;
+  background-image: var(--wat-bg-image, none) !important;
+}
+
+/* The wallpaper element paints a repeating doodle texture. Turn it off so a
+   custom image is not tiled underneath. The current client marks the layer with
+   a data-testid; older builds used data-asset-* attributes. */
+[data-wat-chat-bg][data-wat-bg-wallpaper-off] ~ [data-asset-wallpaper],
+[data-wat-chat-bg] [data-asset-wallpaper],
+[data-wat-chat-bg] [data-testid^="conversation-background"],
+[data-wat-chat-bg] [data-asset-chat-background] {
+  background-image: none !important;
+  background-color: transparent !important;
+  opacity: 0 !important;
+}

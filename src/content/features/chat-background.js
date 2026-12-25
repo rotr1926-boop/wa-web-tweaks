@@ -1,0 +1,326 @@
+/**
+ * Feature: per-chat custom background.
+ *
+ * Each entry in settings.backgrounds.items is keyed by the conversation identity
+ * from core/chat-identity.js (a JID when WhatsApp exposes one, otherwise the
+ * contact display name). When you open a matching chat we paint the background on
+ * WhatsApp's own wallpaper layer.
+ *
+ * Images live in chrome.storage.local, never sync: the sync quota is ~8KB per
+ * value and images blow straight past it. Colours and gradients stay in sync so
+ * they follow the user between machines.
+ */
+(function (NS) {
+  "use strict";
+
+  const SHARED = window.WAT_SHARED;
+  const IMG_PREFIX = "watBg:";
+
+  /** Cache of decoded image data URLs, so we don't hit storage every pass. */
+  const imageCache = new Map();
+
+  NS.bgStore = {
+    async setImage(id, dataUrl) {
+      const safe = SHARED.sanitizeImageDataUrl(dataUrl);
+      if (!safe) return;
+      imageCache.set(id, safe);
+      await chrome.storage.local.set({ [IMG_PREFIX + id]: safe });
+    },
+
+    async getImage(id) {
+      if (imageCache.has(id)) return imageCache.get(id);
+      try {
+        const got = await chrome.storage.local.get(IMG_PREFIX + id);
+        const url = SHARED.sanitizeImageDataUrl(got[IMG_PREFIX + id]);
+        if (url) imageCache.set(id, url);
+        return url;
+      } catch (_) {
+        return null;
+      }
+    },
+
+    async deleteImage(id) {
+      imageCache.delete(id);
+      try {
+        await chrome.storage.local.remove(IMG_PREFIX + id);
+      } catch (_) {
+        /* ignore */
+      }
+    },
+
+    /** Total bytes of stored images, surfaced in the popup. */
+    async usage() {
+      try {
+        const all = await chrome.storage.local.get(null);
+        let bytes = 0;
+        for (const [k, v] of Object.entries(all)) {
+          if (k.startsWith(IMG_PREFIX) && typeof v === "string") bytes += v.length;
+        }
+        return bytes;
+      } catch (_) {
+        return 0;
+      }
+    },
+  };
+
+  function isJidKey(value) {
+    return (
+      typeof value === "string" &&
+      /@(?:c\.us|g\.us|s\.whatsapp\.net|newsletter|lid)$/i.test(value.trim())
+    );
+  }
+
+  function findItem(items, key) {
+    if (!key) return null;
+    const byKey = items.find((i) => i.key === key);
+    if (byKey) return byKey;
+    // Fall back to a normalised comparison so small naming differences match.
+    const norm = NS.util.normaliseLabel(key);
+    return items.find((i) => NS.util.normaliseLabel(i.key) === norm) || null;
+  }
+
+  /**
+   * Find the entry for a chat, including entries saved by older builds under
+   * the contact's display name before the JID was available. The JID entry
+   * always wins; the legacy fallback only applies to non-JID keys whose label
+   * matches the currently open conversation.
+   */
+  function findForChat(items, chat) {
+    if (!chat) return null;
+    const direct = findItem(items, chat.key);
+    if (direct) return direct;
+    if (chat.jid && chat.label) {
+      const norm = NS.util.normaliseLabel(chat.label);
+      if (norm) {
+        const legacy = items.find(
+          (i) => !isJidKey(i.key) && NS.util.normaliseLabel(i.key) === norm
+        );
+        if (legacy) return legacy;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Which background wins for this chat, and where it came from.
+   * A chat-specific entry (JID or legacy name) always beats the global default.
+   */
+  function resolveEntry(bg, chat) {
+    if (!chat) return { item: null, source: null };
+    const direct = findItem(bg.items, chat.key);
+    if (direct) return { item: direct, source: "chat" };
+    const legacy = findForChat(bg.items, chat);
+    if (legacy) return { item: legacy, source: "legacy" };
+    if (bg.default) return { item: bg.default, source: "default" };
+    return { item: null, source: null };
+  }
+
+  function entryFor(bg, chat) {
+    return resolveEntry(bg, chat).item;
+  }
+
+  function clearBackground() {
+    for (const node of Array.from(document.querySelectorAll("[data-wat-chat-bg]"))) {
+      node.removeAttribute("data-wat-chat-bg");
+      node.removeAttribute("data-wat-bg-wallpaper-off");
+      node.style.removeProperty("--wat-bg-image");
+      node.style.removeProperty("--wat-bg-color");
+      node.style.removeProperty("--wat-bg-size");
+    }
+  }
+
+  function applyItem(el, item, dim, imageUrl) {
+    const clean = SHARED.sanitizeBackgroundItem(item);
+    if (!clean) return;
+    const safeDim = SHARED.clampDim(dim);
+    el.setAttribute("data-wat-chat-bg", "1");
+    el.setAttribute("data-wat-bg-wallpaper-off", "1");
+
+    const safeImage = SHARED.sanitizeImageDataUrl(imageUrl);
+    if (clean.type === "image" && safeImage) {
+      const veil =
+        safeDim > 0
+          ? `linear-gradient(rgba(0,0,0,${safeDim}), rgba(0,0,0,${safeDim}))`
+          : null;
+      const img = `url("${safeImage}")`;
+      el.style.setProperty("--wat-bg-image", veil ? `${veil}, ${img}` : img);
+      el.style.setProperty("--wat-bg-size", clean.fit === "contain" ? "contain" : "cover");
+      el.style.setProperty("--wat-bg-color", "#000000");
+    } else if (clean.type === "gradient") {
+      el.style.setProperty("--wat-bg-image", clean.value || "none");
+      el.style.setProperty("--wat-bg-size", clean.fit === "contain" ? "contain" : "cover");
+      el.style.setProperty("--wat-bg-color", "#000000");
+    } else {
+      el.style.setProperty("--wat-bg-image", "none");
+      el.style.setProperty("--wat-bg-color", clean.value || "#000000");
+    }
+  }
+
+  NS.features.register("chat-background", {
+    name: NS.i18n.t("feature_backgrounds_name", "Per-chat backgrounds"),
+    description: NS.i18n.t(
+      "feature_backgrounds_desc",
+      "Custom colour, gradient or image for specific chats."
+    ),
+
+    apply(settings) {
+      const bg = SHARED.sanitizeBackgrounds(settings.backgrounds);
+
+      if (!bg.enabled) {
+        clearBackground();
+        return;
+      }
+
+      const chat = NS.chat.identify();
+      const host = NS.S.pick(NS.S.chatBackground);
+
+      if (!chat || !host) {
+        clearBackground();
+        return;
+      }
+
+      const item = entryFor(bg, chat);
+
+      if (!item) {
+        clearBackground();
+        return;
+      }
+
+      // Images need an async read; paint synchronously first, then refine.
+      if (item.type === "image") {
+        const cached = imageCache.get(item.id);
+        if (cached) {
+          applyItem(host, item, bg.dim, cached);
+        } else {
+          clearBackground();
+          NS.bgStore.getImage(item.id).then((url) => {
+            if (url) {
+              const still = NS.S.pick(NS.S.chatBackground);
+              const now = NS.features.getSettings();
+              const current = NS.chat.identify();
+              if (still && now && current) {
+                const fresh = SHARED.sanitizeBackgrounds(now.backgrounds);
+                const freshItem = fresh.enabled ? entryFor(fresh, current) : null;
+                if (freshItem && freshItem.id === item.id) {
+                  applyItem(still, freshItem, fresh.dim, url);
+                }
+              }
+            }
+          });
+        }
+        return;
+      }
+
+      applyItem(host, item, bg.dim, null);
+    },
+  });
+
+  NS.backgrounds = {
+    /** Called by the popup after a config change. */
+    async invalidate() {
+      clearBackground();
+      imageCache.clear();
+      NS.watcher.requestApply("backgrounds-invalidate");
+    },
+
+    /**
+     * Why a background is or is not showing.
+     *
+     * "I picked an image and nothing happened" has four unrelated causes (no chat
+     * detected, the paint-target selector missed, the entry never saved, or the
+     * image never reached storage), and they need completely different fixes. This
+     * reports each precondition separately.
+     */
+    async probe() {
+      const host = NS.S.pick(NS.S.chatBackground);
+      const chat = NS.chat.identify();
+      const bg = SHARED.sanitizeBackgrounds((NS.features.getSettings() || {}).backgrounds);
+      const resolved = resolveEntry(bg, chat);
+      const match = resolved.item;
+
+      const applied = host ? host.getAttribute("data-wat-chat-bg") : null;
+      const inlineImage = host
+        ? host.style.getPropertyValue("--wat-bg-image").trim()
+        : "";
+
+      // An inline url("data:...") can be megabytes long: report shape, not the payload.
+      let imageShape = "none";
+      if (inlineImage) {
+        imageShape = inlineImage.startsWith("url(\"data:image/")
+          ? `data-url (${Math.round(inlineImage.length / 1024)} KB)`
+          : inlineImage.slice(0, 60) + (inlineImage.length > 60 ? "…" : "");
+      }
+
+      let storedBytes = 0;
+      let storedOk = false;
+      if (match && match.type === "image") {
+        try {
+          const got = await chrome.storage.local.get(IMG_PREFIX + match.id);
+          const url = SHARED.sanitizeImageDataUrl(got[IMG_PREFIX + match.id]);
+          storedOk = typeof url === "string" && url.length > 0;
+          storedBytes = storedOk ? url.length : 0;
+        } catch (_) {
+          storedOk = false;
+        }
+      }
+
+      const problems = [];
+      if (!chat) {
+        problems.push(
+          NS.i18n.t(
+            "content_bg_problem_no_chat",
+            "No chat detected: the popup must press Detect on an open conversation."
+          )
+        );
+      }
+      if (!host) {
+        problems.push(
+          NS.i18n.t(
+            "content_bg_problem_no_host",
+            "Paint target not found: none of NS.S.chatBackground matched."
+          )
+        );
+      }
+      if (match && !applied) {
+        problems.push(
+          NS.i18n.t(
+            "content_bg_problem_not_applied",
+            "An entry exists for this chat but data-wat-chat-bg was never set."
+          )
+        );
+      }
+      if (match && match.type === "image" && !storedOk) {
+        problems.push(
+          NS.i18n.t(
+            "content_bg_problem_no_image",
+            "Image is not in chrome.storage.local under watBg:<id> — the save failed."
+          )
+        );
+      }
+      if (applied && !inlineImage) {
+        problems.push(
+          NS.i18n.t(
+            "content_bg_problem_empty_css",
+            "data-wat-chat-bg is set but --wat-bg-image is empty: applyItem ran but set no value."
+          )
+        );
+      }
+
+      return {
+        chatKey: chat ? chat.key : null,
+        chatLabel: chat ? chat.label : null,
+        entryFound: !!match,
+        entrySource: resolved.source,
+        defaultUsed: resolved.source === "default",
+        entryType: match ? match.type : null,
+        entryId: match ? match.id : null,
+        paintHostSelector: host ? NS.S.whichSelector(NS.S.chatBackground, host) : null,
+        applied: applied === "1" || applied === "",
+        imageShape,
+        imageInStorage: storedOk,
+        storedKb: Math.round(storedBytes / 1024),
+        problems,
+      };
+    },
+  };
+})(window.WAT);

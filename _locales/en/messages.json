@@ -1,0 +1,878 @@
+{
+  "actionTitle": {
+    "message": "WA Web Tweaks"
+  },
+  "cmdToggleBlur": {
+    "message": "Toggle blur media until hover"
+  },
+  "cmdToggleDark": {
+    "message": "Toggle OLED dark mode"
+  },
+  "cmdToggleDeleted": {
+    "message": "Toggle deleted-message recovery"
+  },
+  "cmdTogglePrivacy": {
+    "message": "Toggle privacy mode"
+  },
+  "content_bg_problem_empty_css": {
+    "message": "data-wat-chat-bg is set but --wat-bg-image is empty: applyItem ran but set no value."
+  },
+  "content_bg_problem_no_chat": {
+    "message": "No chat detected: the popup must press Detect on an open conversation."
+  },
+  "content_bg_problem_no_host": {
+    "message": "Paint target not found: none of NS.S.chatBackground matched."
+  },
+  "content_bg_problem_no_image": {
+    "message": "Image is not in chrome.storage.local under watBg:<id> — the save failed."
+  },
+  "content_bg_problem_not_applied": {
+    "message": "An entry exists for this chat but data-wat-chat-bg was never set."
+  },
+  "content_export_chat": {
+    "message": "Chat"
+  },
+  "content_export_me": {
+    "message": "Me"
+  },
+  "content_hover_probe_active": {
+    "message": "hover probe active for $1s — hover the green area of your arrow"
+  },
+  "content_hover_probe_toast": {
+    "message": "Hover probe: hover the green area"
+  },
+  "content_indicator_active": {
+    "message": "Deleted-message recovery is active"
+  },
+  "content_recovered_photo": {
+    "message": "Recovered photo"
+  },
+  "content_recovered_tag": {
+    "message": "deleted"
+  },
+  "content_save": {
+    "message": "Save"
+  },
+  "content_save_as": {
+    "message": "Save as $1"
+  },
+  "content_save_recovered_file": {
+    "message": "Save recovered file as $1"
+  },
+  "content_unnamed_chat": {
+    "message": "Unnamed chat"
+  },
+  "diag_dark_css_ineffective": {
+    "message": "Our CSS is not taking effect: none of the tokens declared in oled-dark.css resolve on a probe element. The stylesheet is missing or a rule above it is winning."
+  },
+  "diag_dark_css_not_injected": {
+    "message": "oled-dark.css does not appear to be injected into the page, and no token from it resolves."
+  },
+  "diag_dark_missing_stylesheet": {
+    "message": "The extension stylesheet is missing: check that 'css' is listed in manifest.json and reload the extension."
+  },
+  "diag_dark_no_classes": {
+    "message": "No wat-* classes on <html>: the feature is not applying (extension not loaded, or Dark mode is off)."
+  },
+  "diag_dark_ok": {
+    "message": "Dark mode is active and looks correct."
+  },
+  "diag_dark_sheet_late": {
+    "message": "A WhatsApp stylesheet loads after ours ($1/$2): the extension stylesheet must be loaded last."
+  },
+  "diag_dark_theme_inactive": {
+    "message": "WhatsApp's own dark theme is not active: no .dark on <html>/<body> or on the .color-refresh wrappers. The token overrides do nothing until this is forced."
+  },
+  "diag_dark_vars_partial": {
+    "message": "$1 variable(s) not recognised in this build: $2"
+  },
+  "diag_dark_vars_unknown": {
+    "message": "No WhatsApp CSS variable resolved: the token names have changed in this build."
+  },
+  "extDescription": {
+    "message": "OLED dark mode, deleted-message recovery, per-chat backgrounds, privacy blur and layout tweaks for WhatsApp Web."
+  },
+  "extName": {
+    "message": "WA Web Tweaks"
+  },
+  "feature_backgrounds_desc": {
+    "message": "Custom colour, gradient or image for specific chats."
+  },
+  "feature_backgrounds_name": {
+    "message": "Per-chat backgrounds"
+  },
+  "feature_deleted_desc": {
+    "message": "Remembers the text of messages you have read and restores it when they are deleted. Local only."
+  },
+  "feature_deleted_name": {
+    "message": "Deleted message recovery"
+  },
+  "feature_last_seen_desc": {
+    "message": "Re-displays the last-seen line WhatsApp showed and then hid. Local only."
+  },
+  "feature_last_seen_name": {
+    "message": "Persistent last seen"
+  },
+  "feature_layout_name": {
+    "message": "Layout"
+  },
+  "feature_oled_desc": {
+    "message": "True-black surfaces across WhatsApp Web."
+  },
+  "feature_oled_name": {
+    "message": "OLED dark mode"
+  },
+  "popup_advanced": {
+    "message": "Advanced"
+  },
+  "popup_advanced_section": {
+    "message": "Advanced"
+  },
+  "popup_appearance": {
+    "message": "Appearance"
+  },
+  "popup_apply_chat": {
+    "message": "Apply to this chat"
+  },
+  "popup_apply_default": {
+    "message": "Set default background"
+  },
+  "popup_auto_blur": {
+    "message": "Blur when window loses focus"
+  },
+  "popup_auto_blur_hint": {
+    "message": "Only while this browser window is in the background"
+  },
+  "popup_backgrounds_section": {
+    "message": "Per-chat backgrounds"
+  },
+  "popup_backup": {
+    "message": "Backup"
+  },
+  "popup_bg_applied": {
+    "message": "Background applied to \"$1\"."
+  },
+  "popup_bg_default_label": {
+    "message": "Default (all chats)"
+  },
+  "popup_bg_image_saved": {
+    "message": "image already saved"
+  },
+  "popup_bg_pick_image_first": {
+    "message": "Pick an image first"
+  },
+  "popup_bg_probe_no_chat": {
+    "message": "Open a chat in WhatsApp Web to check the background."
+  },
+  "popup_bg_prompt": {
+    "message": "Open a conversation in WhatsApp Web and press Detect."
+  },
+  "popup_bg_removed": {
+    "message": "Background removed."
+  },
+  "popup_bg_report_chat": {
+    "message": "chat      $1"
+  },
+  "popup_bg_report_css": {
+    "message": "css       $1"
+  },
+  "popup_bg_report_default_source": {
+    "message": "source    global default fallback"
+  },
+  "popup_bg_report_entry": {
+    "message": "entry     $1"
+  },
+  "popup_bg_report_image": {
+    "message": "image     $1"
+  },
+  "popup_bg_report_legacy_source": {
+    "message": "source    legacy name-matched entry"
+  },
+  "popup_bg_report_no": {
+    "message": "no"
+  },
+  "popup_bg_report_no_element": {
+    "message": "(no element matched)"
+  },
+  "popup_bg_report_none_chat": {
+    "message": "none for this chat"
+  },
+  "popup_bg_report_none_detected": {
+    "message": "none detected"
+  },
+  "popup_bg_report_not_stored": {
+    "message": "NOT in storage"
+  },
+  "popup_bg_report_ok": {
+    "message": "· background is applied as configured."
+  },
+  "popup_bg_report_painted": {
+    "message": "painted   $1"
+  },
+  "popup_bg_report_stored": {
+    "message": "stored, $1 KB"
+  },
+  "popup_bg_report_target": {
+    "message": "target    $1"
+  },
+  "popup_bg_report_yes": {
+    "message": "yes"
+  },
+  "popup_bg_type_color": {
+    "message": "Solid colour"
+  },
+  "popup_bg_type_gradient": {
+    "message": "Gradient"
+  },
+  "popup_bg_type_image": {
+    "message": "Image"
+  },
+  "popup_bg_type_none": {
+    "message": "None"
+  },
+  "popup_bg_update": {
+    "message": "Update background"
+  },
+  "popup_black_bubbles": {
+    "message": "Pure black bubbles"
+  },
+  "popup_black_bubbles_hint": {
+    "message": "Messages on #000 too, no outline"
+  },
+  "popup_blur_chats": {
+    "message": "Blur chat list until hover"
+  },
+  "popup_blur_chats_hint": {
+    "message": "Useful when sharing your screen or recording"
+  },
+  "popup_blur_media": {
+    "message": "Blur media until hover"
+  },
+  "popup_blur_media_hint": {
+    "message": "Photos, videos and thumbnails stay blurred until you hover the message"
+  },
+  "popup_bubble_width": {
+    "message": "Bubble width"
+  },
+  "popup_bubble_width_hint": {
+    "message": "Maximum width of message bubbles; default keeps WhatsApp's own"
+  },
+  "popup_cache_cleared": {
+    "message": "Text cache cleared."
+  },
+  "popup_cache_media": {
+    "message": "Cache photos, audio and video"
+  },
+  "popup_cache_media_hint": {
+    "message": "Keeps media bytes you have already seen so deleted attachments can still be shown. Stored locally in the extension."
+  },
+  "popup_chat_fallback": {
+    "message": "Chat"
+  },
+  "popup_choose_image": {
+    "message": "Choose image…"
+  },
+  "popup_choose_image_first": {
+    "message": "Choose an image first."
+  },
+  "popup_clear_cache": {
+    "message": "Clear text cache"
+  },
+  "popup_clear_media_cache": {
+    "message": "Clear media cache"
+  },
+  "popup_clipboard_fail": {
+    "message": "Could not reach the clipboard."
+  },
+  "popup_collecting": {
+    "message": "Collecting…"
+  },
+  "popup_colour": {
+    "message": "Colour"
+  },
+  "popup_compact_list": {
+    "message": "Compact chat list"
+  },
+  "popup_compact_list_hint": {
+    "message": "Tighter rows, more chats on screen"
+  },
+  "popup_configured": {
+    "message": "Configured"
+  },
+  "popup_connected": {
+    "message": "Connected to WhatsApp Web"
+  },
+  "popup_copied": {
+    "message": "Copied $1 messages."
+  },
+  "popup_copy_diag_unreachable": {
+    "message": "WhatsApp Web not reachable. Hard-reload the tab (Ctrl+Shift+R) so the extension re-injects."
+  },
+  "popup_copy_failed": {
+    "message": "Copy failed."
+  },
+  "popup_copy_recovered": {
+    "message": "Copy recovered"
+  },
+  "popup_copy_report": {
+    "message": "Copy report"
+  },
+  "popup_current_chat": {
+    "message": "Current chat"
+  },
+  "popup_custom_backgrounds": {
+    "message": "Custom backgrounds"
+  },
+  "popup_custom_regex": {
+    "message": "Custom \"deleted\" regex"
+  },
+  "popup_custom_regex_hint": {
+    "message": "Only if WhatsApp uses a language this build does not know. Example: <code>this message.*deleted</code>"
+  },
+  "popup_dark_active": {
+    "message": "active"
+  },
+  "popup_dark_check_no_wa": {
+    "message": "Open WhatsApp Web to check the dark mode."
+  },
+  "popup_dark_inactive": {
+    "message": "NOT active"
+  },
+  "popup_dark_not_injected": {
+    "message": "not injected"
+  },
+  "popup_dark_ok": {
+    "message": "· dark mode is active and looks correct."
+  },
+  "popup_dark_present": {
+    "message": "present ($1/$2)"
+  },
+  "popup_dark_refresh": {
+    "message": "refresh   $1/$2 with .dark"
+  },
+  "popup_dark_sheet": {
+    "message": "sheet     $1"
+  },
+  "popup_dark_surface": {
+    "message": "surface   $1"
+  },
+  "popup_dark_theme": {
+    "message": "theme     $1"
+  },
+  "popup_debug_mode": {
+    "message": "Debug mode"
+  },
+  "popup_debug_mode_hint": {
+    "message": "Detailed logs in the page console"
+  },
+  "popup_default": {
+    "message": "Default"
+  },
+  "popup_default_background": {
+    "message": "Default background"
+  },
+  "popup_default_background_hint": {
+    "message": "Shown in chats without their own background."
+  },
+  "popup_default_bg_applied": {
+    "message": "Default background applied."
+  },
+  "popup_default_bg_removed": {
+    "message": "Default background removed."
+  },
+  "popup_deleted_section": {
+    "message": "Deleted messages"
+  },
+  "popup_detect": {
+    "message": "Detect"
+  },
+  "popup_diag_cache": {
+    "message": "cache      $1 remembered · $2 recovered"
+  },
+  "popup_diag_chat": {
+    "message": "chat        $1"
+  },
+  "popup_diag_direction": {
+    "message": "direction  unknown on $1 cached entries"
+  },
+  "popup_diag_extension": {
+    "message": "extension  $1"
+  },
+  "popup_diag_ids": {
+    "message": "ids        $1 distinct · $2 shared"
+  },
+  "popup_diag_login": {
+    "message": "login       $1"
+  },
+  "popup_diag_messages": {
+    "message": "messages   $1 rows · $2 chats"
+  },
+  "popup_diag_missing_selectors": {
+    "message": "missing selectors (WhatsApp changed its DOM):"
+  },
+  "popup_diag_nomatch": {
+    "message": "no-match   no-token $1 · no-pairing $2 · no-cache $3 · pairs-open $4 · notice-id $5"
+  },
+  "popup_diag_none": {
+    "message": "none"
+  },
+  "popup_diag_not_logged_in": {
+    "message": "not logged in"
+  },
+  "popup_diag_observer": {
+    "message": "observer    $1"
+  },
+  "popup_diag_ok": {
+    "message": "ok"
+  },
+  "popup_diag_recovery_a": {
+    "message": "recovery   notices $1 · key $2 · slot $3/$4 · restored $5"
+  },
+  "popup_diag_recovery_b": {
+    "message": "recovered  repaired $1 · unmatched $2 · historical $3 · live-refused $4 · wrong-chat $5 · no-chat $6"
+  },
+  "popup_diag_running": {
+    "message": "running"
+  },
+  "popup_diag_selectors": {
+    "message": "selectors  $1/$2 ok"
+  },
+  "popup_diag_stopped": {
+    "message": "stopped"
+  },
+  "popup_diag_unknown_version": {
+    "message": "version not detected"
+  },
+  "popup_diag_update_selectors": {
+    "message": "Update src/content/core/selectors.js"
+  },
+  "popup_diag_whatsapp": {
+    "message": "WhatsApp    $1"
+  },
+  "popup_direction_unknown": {
+    "message": "direction unknown $1 (bubble selector needs updating)"
+  },
+  "popup_download_txt": {
+    "message": "Download .txt"
+  },
+  "popup_downloaded": {
+    "message": "Downloaded $1 messages."
+  },
+  "popup_enter_gradient": {
+    "message": "Enter a valid CSS gradient."
+  },
+  "popup_error_prefix": {
+    "message": "Error: $1"
+  },
+  "popup_export_failed": {
+    "message": "Export failed: $1"
+  },
+  "popup_export_settings": {
+    "message": "Export settings"
+  },
+  "popup_exported": {
+    "message": "Settings exported."
+  },
+  "popup_fit": {
+    "message": "Fit"
+  },
+  "popup_fit_contain": {
+    "message": "Contain"
+  },
+  "popup_fit_cover": {
+    "message": "Cover"
+  },
+  "popup_font_size": {
+    "message": "Chat text size"
+  },
+  "popup_font_size_hint": {
+    "message": "Default keeps WhatsApp's own size"
+  },
+  "popup_footer": {
+    "message": "No servers · no telemetry · no account"
+  },
+  "popup_force_dark": {
+    "message": "Force WhatsApp's dark theme"
+  },
+  "popup_force_dark_hint": {
+    "message": "Required: without it WhatsApp does not apply its own dark variables"
+  },
+  "popup_gradient": {
+    "message": "CSS gradient"
+  },
+  "popup_gradient_hint": {
+    "message": "e.g. <code>linear-gradient(160deg, #0f2027, #2c5364)</code>"
+  },
+  "popup_hide_avatars": {
+    "message": "Hide profile photos"
+  },
+  "popup_hide_avatars_hint": {
+    "message": "Sidebar and conversation header only"
+  },
+  "popup_hide_receipts": {
+    "message": "Hide read receipts"
+  },
+  "popup_historical": {
+    "message": "historical $1"
+  },
+  "popup_image": {
+    "message": "Image"
+  },
+  "popup_image_dimming": {
+    "message": "Image dimming"
+  },
+  "popup_image_dimming_hint": {
+    "message": "Keeps message text readable"
+  },
+  "popup_image_none": {
+    "message": "none"
+  },
+  "popup_image_read_failed": {
+    "message": "Could not read the image."
+  },
+  "popup_image_ready": {
+    "message": "Image ready. Press $1."
+  },
+  "popup_image_store_failed": {
+    "message": "Could not store the image ($1 KB): $2"
+  },
+  "popup_image_too_large": {
+    "message": "Image too large to store ($1 KB). Pick a smaller file."
+  },
+  "popup_import_failed": {
+    "message": "Import failed: $1"
+  },
+  "popup_import_settings": {
+    "message": "Import settings"
+  },
+  "popup_imported": {
+    "message": "Settings imported."
+  },
+  "popup_invalid_file": {
+    "message": "invalid file"
+  },
+  "popup_key_matched": {
+    "message": "key-matched $1"
+  },
+  "popup_last_seen": {
+    "message": "Always show last seen"
+  },
+  "popup_last_seen_hint": {
+    "message": "Re-displays the last-seen line after WhatsApp hides it. Shows only what WhatsApp already displayed to you — never hidden contacts."
+  },
+  "popup_layout": {
+    "message": "Layout"
+  },
+  "popup_live_refused": {
+    "message": "live-refused $1"
+  },
+  "popup_media_age_days": {
+    "message": "$1 days"
+  },
+  "popup_media_age_never": {
+    "message": "no expiry"
+  },
+  "popup_media_cache_cleared": {
+    "message": "Media cache cleared."
+  },
+  "popup_media_cache_stats": {
+    "message": "Media cache: $1 files · $2"
+  },
+  "popup_media_cache_unavailable": {
+    "message": "Media cache unavailable."
+  },
+  "popup_media_clear_startup": {
+    "message": "Clear on startup"
+  },
+  "popup_media_clear_startup_hint": {
+    "message": "Empty cached media when the browser profile starts"
+  },
+  "popup_media_gaveup": {
+    "message": "media gave-up $1"
+  },
+  "popup_media_limits": {
+    "message": "Media cache limits"
+  },
+  "popup_media_limits_summary": {
+    "message": "Limits: $1 files · $2 · $3"
+  },
+  "popup_media_max_age": {
+    "message": "Delete after (days)"
+  },
+  "popup_media_max_age_hint": {
+    "message": "0 keeps entries until the count or size limit is reached"
+  },
+  "popup_media_max_bytes": {
+    "message": "Maximum size"
+  },
+  "popup_media_max_files": {
+    "message": "Maximum files"
+  },
+  "popup_media_ok": {
+    "message": "media ok $1"
+  },
+  "popup_media_oldest": {
+    "message": "Oldest cached item: $1"
+  },
+  "popup_media_only": {
+    "message": "(media only)"
+  },
+  "popup_message_spacing": {
+    "message": "Message spacing"
+  },
+  "popup_message_spacing_hint": {
+    "message": "Extra vertical gap between messages; default keeps WhatsApp's own"
+  },
+  "popup_no_backgrounds": {
+    "message": "No backgrounds configured."
+  },
+  "popup_no_cache": {
+    "message": "no-cache $1"
+  },
+  "popup_no_chat_detected": {
+    "message": "No chat detected."
+  },
+  "popup_no_chat_open": {
+    "message": "no chat open"
+  },
+  "popup_no_pairing": {
+    "message": "no-pairing $1"
+  },
+  "popup_no_recovered": {
+    "message": "No messages recovered yet."
+  },
+  "popup_no_tab": {
+    "message": "No tab available"
+  },
+  "popup_no_token": {
+    "message": "no-token $1"
+  },
+  "popup_no_wa_tab": {
+    "message": "No active WhatsApp Web tab, or reload the page."
+  },
+  "popup_not_backup": {
+    "message": "not a WA Web Tweaks backup"
+  },
+  "popup_notices_seen": {
+    "message": "notices seen $1"
+  },
+  "popup_nowarn": {
+    "message": "No chat detected, so there is nothing to attach a background to. Open a conversation in WhatsApp, then press <b>Detect</b> above. If a chat is already open, reload the WhatsApp tab (Ctrl+Shift+R) so the extension re-injects."
+  },
+  "popup_oled_dark": {
+    "message": "OLED dark mode"
+  },
+  "popup_oled_dark_hint": {
+    "message": "True black (#000000) across every surface"
+  },
+  "popup_only_incoming": {
+    "message": "Only messages deleted by others"
+  },
+  "popup_only_incoming_hint": {
+    "message": "Do not restore the ones you deleted yourself"
+  },
+  "popup_open_diagnostics": {
+    "message": "Open diagnostics"
+  },
+  "popup_open_wa_feature": {
+    "message": "Open WhatsApp Web to use this feature."
+  },
+  "popup_open_wa_tab": {
+    "message": "Open web.whatsapp.com in this tab"
+  },
+  "popup_open_wa_tab_or_reload": {
+    "message": "Open web.whatsapp.com in this tab (or reload it)"
+  },
+  "popup_palette": {
+    "message": "Palette"
+  },
+  "popup_palette_oled": {
+    "message": "OLED black (pure)"
+  },
+  "popup_palette_soft": {
+    "message": "Soft black (#0a0a0a)"
+  },
+  "popup_privacy_mode": {
+    "message": "Privacy mode"
+  },
+  "popup_privacy_mode_hint": {
+    "message": "Blur the whole app until you turn it off (shortcut: Alt+Shift+P)"
+  },
+  "popup_processing": {
+    "message": "Processing…"
+  },
+  "popup_quick_name": {
+    "message": "Deleted-message recovery"
+  },
+  "popup_quick_off": {
+    "message": "Off"
+  },
+  "popup_quick_off_state": {
+    "message": "Off — nothing is being remembered"
+  },
+  "popup_quick_remembered": {
+    "message": "$1 remembered"
+  },
+  "popup_quick_toggle_title": {
+    "message": "Turn deleted-message recovery on or off"
+  },
+  "popup_quick_unreachable": {
+    "message": "On — WhatsApp not reachable"
+  },
+  "popup_recover_deleted": {
+    "message": "Recover deleted messages"
+  },
+  "popup_recover_deleted_hint": {
+    "message": "Remembers the text of messages you have already read and restores it in place, painted red. Local only, never sent anywhere."
+  },
+  "popup_recovered_count": {
+    "message": "$1 recovered"
+  },
+  "popup_reload_inject": {
+    "message": "Reload this tab (Ctrl+Shift+R) to re-inject the extension"
+  },
+  "popup_remember_reloads": {
+    "message": "Remember across reloads"
+  },
+  "popup_remember_reloads_hint": {
+    "message": "For the browser session only, gone when you close it"
+  },
+  "popup_remembered": {
+    "message": "$1 messages remembered"
+  },
+  "popup_remove": {
+    "message": "Remove"
+  },
+  "popup_remove_background": {
+    "message": "Remove background"
+  },
+  "popup_remove_default": {
+    "message": "Remove default background"
+  },
+  "popup_remove_wallpaper": {
+    "message": "Remove doodle wallpaper"
+  },
+  "popup_remove_wallpaper_hint": {
+    "message": "WhatsApp's built-in chat texture"
+  },
+  "popup_report_copied": {
+    "message": "Report copied. Paste it as-is."
+  },
+  "popup_reset_all": {
+    "message": "Reset everything"
+  },
+  "popup_reset_confirm": {
+    "message": "Reset all settings? Your customisations will be lost."
+  },
+  "popup_round_avatars": {
+    "message": "Perfectly round avatars"
+  },
+  "popup_saved_images": {
+    "message": "Saved images: $1 KB"
+  },
+  "popup_select_image_file": {
+    "message": "Select an image file."
+  },
+  "popup_slot_matched": {
+    "message": "slot-matched $1"
+  },
+  "popup_type": {
+    "message": "Type"
+  },
+  "popup_type_color": {
+    "message": "Solid colour"
+  },
+  "popup_type_gradient": {
+    "message": "Gradient (CSS)"
+  },
+  "popup_type_image": {
+    "message": "Image"
+  },
+  "popup_type_none": {
+    "message": "None (pure black)"
+  },
+  "popup_unknown_error": {
+    "message": "unknown error"
+  },
+  "popup_unmatched_tag": {
+    "message": "unmatched $1"
+  },
+  "popup_verb_apply": {
+    "message": "Apply"
+  },
+  "popup_verb_update": {
+    "message": "Update"
+  },
+  "popup_wa_unreachable": {
+    "message": "WhatsApp Web not reachable."
+  },
+  "popup_waiting": {
+    "message": "waiting for WhatsApp Web…"
+  },
+  "popup_wide_panel": {
+    "message": "Wide conversation panel"
+  },
+  "popup_wide_panel_hint": {
+    "message": "Make use of large screens"
+  },
+  "ui_lang": {
+    "message": "en"
+  },
+  "welcome_all_set_strong": {
+    "message": "All set."
+  },
+  "welcome_all_set_text": {
+    "message": "The extension is active on WhatsApp Web."
+  },
+  "welcome_backgrounds_body": {
+    "message": "Open the chat you care about, press <em>Detect</em> in the popup and apply a colour, a gradient or an image. The background stays valid for that conversation only."
+  },
+  "welcome_backgrounds_title": {
+    "message": "Per-chat backgrounds"
+  },
+  "welcome_dark_body": {
+    "message": "On by default, it takes every surface to pure black <code>#000000</code>, which on OLED panels literally switches off unlit pixels. If you also want black messages, turn on <em>Pure black bubbles</em>: a hairline border is added so they do not blend into the background."
+  },
+  "welcome_dark_title": {
+    "message": "Dark mode OLED"
+  },
+  "welcome_deleted_body": {
+    "message": "This has to be <strong>enabled by hand</strong> from the popup, because it stores the text of what you read. The extension remembers every message already on screen and, when someone deletes it, puts it back in place, painted <strong style=\"color:#ef4444\">red</strong> so you can see at a glance that it was deleted rather than never sent. It only works for messages you have already seen: it cannot recover anything that never reached your device."
+  },
+  "welcome_deleted_title": {
+    "message": "Deleted message recovery"
+  },
+  "welcome_footer": {
+    "message": "Fully local, no dependencies, no account. To update: download the new release and reload the extension from <code>chrome://extensions</code> (Chrome/Edge) or <code>about:addons</code> (Firefox)."
+  },
+  "welcome_installed": {
+    "message": "installed"
+  },
+  "welcome_next_step": {
+    "message": "Next step"
+  },
+  "welcome_privacy": {
+    "message": "<strong>Privacy.</strong> Everything is processed and stored locally in your browser. The extension collects nothing and has no servers; its only network request is fetching WhatsApp media from WhatsApp's own CDN into your local cache, using your existing session, when media caching is enabled. Recovered text is kept in memory — optionally in session storage while the browser stays open — and cached media lives in extension-owned local storage with size limits; both can be cleared from the popup. For the same reason this is an unofficial modification of WhatsApp Web: keep it purely cosmetic and do not use it to automate sending messages, which violates WhatsApp's terms."
+  },
+  "welcome_step1": {
+    "message": "Open <code>https://web.whatsapp.com</code> (or reload the tab if it is already open)."
+  },
+  "welcome_step2": {
+    "message": "Log in as you normally would."
+  },
+  "welcome_step3": {
+    "message": "Click the extension icon in the browser toolbar: that is where you enable dark mode, deleted-message recovery and per-chat backgrounds."
+  },
+  "welcome_title": {
+    "message": "WA Web Tweaks — installation complete"
+  },
+  "welcome_troubleshoot_body": {
+    "message": "WhatsApp Web offers no API for extensions and changes its own DOM without notice, so an update on their side can switch a feature off. The popup has <em>Advanced → Open diagnostics</em>: it lists every selector in use and flags the ones that no longer match, so you know exactly what to fix."
+  },
+  "welcome_troubleshoot_title": {
+    "message": "If something does not work"
+  },
+  "welcome_version_label": {
+    "message": "version"
+  }
+}

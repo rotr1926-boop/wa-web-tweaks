@@ -1,0 +1,243 @@
+/* =============================================================================
+   Deleted-message recovery.
+
+   Elements the feature creates / marks carry a `wat-` prefix and a data-*
+   attribute, so these rules can never accidentally match WhatsApp's own DOM.
+
+   The restored message stays exactly where the deleted notice was, in its
+   original position in the conversation, and is painted RED. The red is the
+   whole point: it is the visual evidence that this particular message was
+   deleted by the sender. A recovered message that looked normal would be
+   indistinguishable from one that was never deleted, and quietly rewriting
+   history is exactly what this feature must not do.
+   ========================================================================== */
+
+/* The original "this message was deleted" notice, hidden once we substitute it. */
+.wat-deleted-original {
+  display: none !important;
+}
+
+/* The recovered block is appended to the message row itself, because inserting it
+   inside the bubble splits WhatsApp's own text node and leaves a stray wrapper on
+   every re-render. Message rows are flex containers, so the block has to be given
+   a full line of its own — otherwise it is squeezed into a flex item next to the
+   bubble and ends up one word wide. */
+.wat-recovered-row {
+  flex-wrap: wrap;
+}
+
+.wat-recovered {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  display: block;
+  margin: 2px 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  /* Evidence, not decoration. A bordered block nested inside the bubble read as a
+     red box drawn around the message, so the signal is carried by the background
+     wash alone — no border, no rail. */
+  background: rgba(220, 38, 38, 0.2);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f3f3f3;
+}
+
+/* Follow the side the bubble hangs on: outgoing rows carry `data-id` "true_…". */
+.wat-recovered-row[data-id^="true_"] .wat-recovered {
+  text-align: right;
+}
+
+.wat-recovered__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+  padding: 0 5px;
+  border-radius: 3px;
+  /* Small and low-contrast: it must identify the row without competing with the
+     message text sitting next to it. */
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.wat-recovered__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- restored media -------------------------------------------------------
+   Sits inside the same red block as the text, because it belongs to the same
+   deleted message. Sized down hard: the point is proof the file existed, not a
+   second copy of the photo sitting in the conversation. */
+
+.wat-recovered__media {
+  margin-top: 6px;
+}
+
+.wat-recovered__preview {
+  display: block;
+  max-width: 180px;
+  max-height: 180px;
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  object-fit: cover;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.wat-recovered__player {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+video.wat-recovered__player {
+  height: auto;
+  max-height: 180px;
+}
+
+.wat-recovered__file {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #e8e8e8;
+  font-size: 12px;
+}
+
+.wat-recovered__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.wat-recovered__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f3f3f3;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wat-recovered__save:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.wat-recovered__save:focus-visible {
+  outline: 2px solid #fca5a5;
+  outline-offset: 1px;
+}
+
+.wat-recovered__meta {
+  margin-top: 4px;
+  color: #fca5a5;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* ---- indicator -----------------------------------------------------------
+   Sits in the conversation header, as the leftmost of WhatsApp's own controls.
+   Deliberately in the header's flex flow rather than `position: fixed`: a
+   floating badge competes with the message log for attention, and the one thing
+   worth knowing about a background feature is whether it recovered anything —
+   which is a question the header, where every other status lives, answers.
+
+   It adopts the class of the control next to it (see adoptHeaderLook in
+   deleted-messages.js), so it inherits that build's button metrics and hover
+   instead of this file guessing them. Only what inheritance cannot supply is set
+   here: the dim/armed state, the active tint, and the badge. */
+
+.wat-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  /* Containing block for the count badge: in the header's flex flow there is no
+     positioned ancestor to anchor it to, so without this the badge would place
+     itself against the whole header. */
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8a8a8a;
+  opacity: 0.55;
+  cursor: default;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+/* Adopted classes can carry a `width`/`height`; the icon box wins so the button
+   cannot end up 4px or 48px wide depending on the build. */
+.wat-indicator,
+.wat-indicator[data-wat-indicator] {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  line-height: 0;
+}
+
+.wat-indicator:hover {
+  opacity: 1;
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.wat-indicator--active {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.22);
+  opacity: 1;
+}
+
+/* The adopted class may set a background on hover; ours must win, or the active
+   tint disappears the moment the pointer crosses the button. */
+.wat-indicator.wat-indicator--active:hover {
+  background: rgba(220, 38, 38, 0.3);
+}
+
+.wat-indicator__badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Keep the substituted block readable in light mode too: over a pale chat
+   background the red tint needs darker text and a stronger border. */
+html:not(.wat-oled-dark) .wat-recovered {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(185, 28, 28, 0.45);
+  border-left-color: #dc2626;
+  color: #1f1f1f;
+}
+
+html:not(.wat-oled-dark) .wat-recovered__meta {
+  color: #7f1d1d;
+}

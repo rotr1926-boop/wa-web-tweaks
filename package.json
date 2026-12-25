@@ -1,0 +1,27 @@
+{
+  "name": "wa-web-tweaks",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Personal UI customizations for WhatsApp Web, as a browser extension. No dependencies, no account, no telemetry.",
+  "license": "MIT",
+  "homepage": "https://github.com/rotr1926-boop/wa-web-tweaks#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rotr1926-boop/wa-web-tweaks.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rotr1926-boop/wa-web-tweaks/issues"
+  },
+  "scripts": {
+    "test": "node tools/row-sequence.test.mjs && node tools/deleted-messages.test.mjs && node tools/hardening.test.mjs",
+    "smoke": "node tools/browser-smoke.mjs",
+    "syntax": "node tools/check-syntax.mjs",
+    "check": "npm run syntax && npm test && npm run smoke",
+    "package": "node tools/package-zip.mjs",
+    "package:chrome": "node tools/package-zip.mjs --target chrome",
+    "package:firefox": "node tools/package-zip.mjs --target firefox"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

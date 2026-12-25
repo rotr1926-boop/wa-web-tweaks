@@ -1,0 +1,26 @@
+/* The re-displayed "last seen ..." line under the contact name.
+   Styled to sit next to WhatsApp's own typography: small, secondary colour,
+   selectable but not interactive. */
+.wat-lastseen {
+  display: block;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--secondary, #8696a0);
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: inherit;
+  cursor: default;
+  user-select: none;
+}
+
+/* WhatsApp's own live "online" line, made green. Applied to its element, so it
+   works in every client language and survives our injected copy — the class is
+   marked on the live element WhatsApp paints, not on a wrapper we own. */
+.wat-live-online {
+  color: var(--online, #25d366) !important;
+}

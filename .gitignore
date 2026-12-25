@@ -1,0 +1,16 @@
+# Dependencies (there are none — this is intentional, see README.md)
+node_modules/
+
+# Build artefacts
+*.zip
+dist/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local scratch
+*.log

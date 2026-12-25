@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify tag matches manifest version
+        run: |
+          version="$(node -p "require('./manifest.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "✗ tag ${GITHUB_REF_NAME} does not match manifest version v${version}" >&2
+            exit 1
+          fi
+      - name: Syntax, manifest and asset check
+        run: node tools/check-syntax.mjs
+      - name: Unit and feature tests
+        run: node tools/row-sequence.test.mjs && node tools/deleted-messages.test.mjs && node tools/hardening.test.mjs
+      - name: Real-browser smoke test
+        run: node tools/browser-smoke.mjs --require-browser
+      - name: Build release packages
+        run: node tools/package-zip.mjs --target all
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "${GITHUB_REF_NAME}" \
+            "wa-web-tweaks-${version}.zip" \
+            "wa-web-tweaks-${version}-firefox.zip" \
+            --title "WA Web Tweaks ${version}" \
+            --generate-notes

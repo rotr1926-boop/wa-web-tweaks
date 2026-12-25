@@ -1,0 +1,563 @@
+/* =============================================================================
+   OLED dark mode — true black (#000000) surfaces.
+
+   WHY CSS VARIABLES AND NOT CLASS SELECTORS
+   WhatsApp Web ships generated class names (`._3q2s`, `._19e3`, ...) that are
+   re-generated on every release. Targeting them breaks silently. Its design
+   tokens are exposed as CSS custom properties with stable, semantic names, so
+   overriding those survives far longer. If you extend this file, keep adding
+   tokens and never class names.
+
+   Everything is gated behind a root class that the content script toggles, so
+   the stylesheet can stay statically injected in the manifest and still be
+   switched off instantly without a reload.
+   ========================================================================== */
+
+/* ---- Shared tokens ------------------------------------------------------- */
+
+/* The `html` variants matter: WhatsApp sets `.dark` on <html> when its own theme is
+   forced on, so matching it both ways keeps our weight above theirs. */
+html.wat-oled-dark,
+html.wat-oled-dark.dark,
+html.dark.wat-oled-dark {
+  color-scheme: dark;
+
+  /* Page / app surfaces -> pure black */
+  --background-default: #000000 !important;
+  --background-default-hover: #0b0b0b !important;
+  --background-default-active: #121212 !important;
+  --background-document-with-captions: #000000 !important;
+  --app-background: #000000 !important;
+  --app-background-stripe: #000000 !important;
+  --app-background-deeper: #000000 !important;
+  --panel-background: #000000 !important;
+  --panel-background-colored: #000000 !important;
+  --panel-background-deep: #000000 !important;
+  --panel-background-deeper: #050505 !important;
+  --panel-background-lighter: #050505 !important;
+  --panel-header-background: #000000 !important;
+  --drawer-background: #000000 !important;
+  --drawer-background-deep: #000000 !important;
+  --drawer-gallery-background: #000000 !important;
+  --drawer-gallery-background-hover: #0b0b0b !important;
+  --drawer-section-background: #000000 !important;
+  --compose-panel-background: #000000 !important;
+  --compose-panel-background-hover: #0b0b0b !important;
+  --conversation-panel-background: #000000 !important;
+  --intro-background: #000000 !important;
+  --startup-background: #000000 !important;
+  --splashscreen-startup-background: #000000 !important;
+  --status-background: #000000 !important;
+  --status-background-hover: #0b0b0b !important;
+  --overlay: #000000 !important;
+  --modal-background: #0a0a0a !important;
+  --modal-backdrop: rgba(0, 0, 0, 0.85) !important;
+  --modal-backdrop-solid: #000000 !important;
+  --popup-panel-background: rgba(0, 0, 0, 0.96) !important;
+  --dropdown-background: #0a0a0a !important;
+  --dropdown-background-hover: #161616 !important;
+  --picker-background: #0a0a0a !important;
+  --photopicker-overlay-background: rgba(0, 0, 0, 0.85) !important;
+  --media-viewer-background: #000000 !important;
+  --rich-text-panel-background: #000000 !important;
+  --filters-container-background: #000000 !important;
+  --voip-background: #000000 !important;
+  --poll-modal-background-color: #0a0a0a !important;
+  --live-location-footer-background: #0a0a0a !important;
+  --keyboard-key-background: #0a0a0a !important;
+  --toast-background: #0a0a0a !important;
+
+  /* Elevated inputs — near-black, so the field is still discernible on #000 */
+  --panel-input-background: #0d0d0d !important;
+  --compose-input-background: #0d0d0d !important;
+  --search-input-background: #0d0d0d !important;
+  --search-container-background: #000000 !important;
+  --search-input-container-background: #0d0d0d !important;
+  --search-input-container-background-active: #161616 !important;
+  --unread-background: #0d0d0d !important;
+  --unread-bar-background: #0d0d0d !important;
+  --avatar-background: #0d0d0d !important;
+  --avatar-placeholder-background: #0d0d0d !important;
+  --progress-background: #1a1a1a !important;
+  --mark-background: #0d5c4b !important;
+
+  /* Borders — barely there, just enough structure on pure black */
+  --border-default: #161616 !important;
+  --border-list: #131313 !important;
+  --border-panel: #161616 !important;
+  --border-strong: #242424 !important;
+  --border-stronger: #2e2e2e !important;
+  --border-bubble: transparent !important;
+  --conversation-panel-border: #161616 !important;
+  --compose-input-border: #161616 !important;
+  --input-border-active: #25d366 !important;
+  --intro-border: #161616 !important;
+  --chat-marker-admin-border: #161616 !important;
+  --attach-media-drop-border: #242424 !important;
+  --thumb-border-active: #25d366 !important;
+  --thumb-border-viewer-active: #25d366 !important;
+  --keyboard-key-border: #242424 !important;
+  --ptt-draft-waveform-background-border: #242424 !important;
+
+  /* Text */
+  --primary: #cfcfcf !important;
+  --primary-strong: #e4e4e4 !important;
+  --primary-stronger: #ededed !important;
+  --primary-strongest: #ffffff !important;
+  --primary-title: #f0f0f0 !important;
+  --secondary: #7d7d7d !important;
+  --secondary-stronger: #9a9a9a !important;
+  --secondary-lighter: #6a6a6a !important;
+  --panel-primary: rgba(255, 255, 255, 0.35) !important;
+  --panel-header-icon: #8d8d8d !important;
+  --intro-secondary: #7d7d7d !important;
+  --intro-primary: #e4e4e4 !important;
+  --status-primary: #e4e4e4 !important;
+  --status-secondary-stronger: #7d7d7d !important;
+  --system-message-text: #8a8a8a !important;
+  --system-message-background: #0d0d0d !important;
+  --message-primary: #e8e8e8 !important;
+  --bubble-meta: #7d7d7d !important;
+  --bubble-meta-icon: #7d7d7d !important;
+  --compose-primary: #e8e8e8 !important;
+  --input-placeholder: #6a6a6a !important;
+  --icon: #a3a3a3 !important;
+  --icon-lighter: #7d7d7d !important;
+  --icon-strong: #cfcfcf !important;
+  --icon-fixed: #a3a3a3 !important;
+  --icon-ack: #53bdeb !important;
+  --icon-search-back: #a3a3a3 !important;
+  --chatlist-icon: #a3a3a3 !important;
+  --tooltip-text: #e4e4e4 !important;
+  --tooltip-background: #0a0a0a !important;
+  --notification-text: rgba(255, 255, 255, 0.28) !important;
+  --notification-biz-text: #67e8f9 !important;
+  --notification-e2e-text: #f5c451 !important;
+  --notification-e2e-icon: #f5c451 !important;
+  --status-link-preview-title: #e4e4e4 !important;
+  --product-thumb-background: #0d0d0d !important;
+  --avatar-placeholder-primary: #6a6a6a !important;
+  --pale-green: #0a4d3f !important;
+  --pale-yellow: #3a2f0b !important;
+  --pale-blue-green: #0a2822 !important;
+  --gray-30: #000000 !important;
+  --gray-700: #8a8a8a !important;
+  --gray-850: #141414 !important;
+  --gray-900: #0a0a0a !important;
+  --wds-cool-gray-900: #0a0a0a !important;
+
+  /* Brand + accents */
+  --teal: #25d366 !important;
+  --teal-light: #4ce585 !important;
+  --teal-lighter: #6ff09d !important;
+  --green-deep: #17b85a !important;
+  --active-tab-marker: #25d366 !important;
+  --link: #53bdeb !important;
+  --link-lighter: #7fd3f5 !important;
+  --highlight: #25d366 !important;
+  --danger: #f15c6d !important;
+  --progress-primary: #25d366 !important;
+  --button-secondary: #25d366 !important;
+  --button-secondary-hover: #1eb356 !important;
+  --button-primary: #25d366 !important;
+  --button-primary-background: #25d366 !important;
+  --button-primary-background-hover: #1eb356 !important;
+  --button-alternative: #25d366 !important;
+  --button-alternative-background: #0d0d0d !important;
+  --button-round-background: #0d0d0d !important;
+  --button-plain-background: #0d0d0d !important;
+  --button-background-disabled: #0a0a0a !important;
+  --quick-action-button: #25d366 !important;
+  --quick-action-button-background: #0d0d0d !important;
+  --checkbox-background: #0d0d0d !important;
+  --checkbox-mark: #25d366 !important;
+  --star-rating-color: #f5c451 !important;
+  --payment-amount: #25d366 !important;
+  --payment-status-failed: #f15c6d !important;
+  --payment-status-processing: #cfcfcf !important;
+  --payment-status-success: #40cf6c !important;
+  --payment-status-waiting: #cfcfcf !important;
+
+  /* ---- kill green on hover / action buttons ---- */
+  --highlight: #1a1a1a !important;
+  --button-secondary: #1a1a1a !important;
+  --button-secondary-hover: #2a2a2a !important;
+  --button-primary: #1a1a1a !important;
+  --button-primary-background: #1a1a1a !important;
+  --button-primary-background-hover: #2a2a2a !important;
+  --button-alternative: #1a1a1a !important;
+  --quick-action-button: #1a1a1a !important;
+  --checkbox-mark: #1a1a1a !important;
+  --payment-amount: #1a1a1a !important;
+  --live-location-glow: rgba(37, 211, 102, 0.2) !important;
+  --menu-tabs-list-active: #25d366 !important;
+  --ephemeral-nux-bubble: #25d366 !important;
+  --ephemeral-nux-timer: #4ce585 !important;
+
+  /* Audio / PTT */
+  --audio-progress-incoming: #25d366 !important;
+  --audio-progress-outgoing: #7d7d7d !important;
+  --audio-progress-played-incoming: #7ec8e3 !important;
+  --audio-progress-played-outgoing: #a6d9f2 !important;
+  --ptt-blue: #53bdeb !important;
+  --ptt-green: #25d366 !important;
+  --ptt-gray: #7d7d7d !important;
+  --ptt-button-cancel: #f15c6d !important;
+  --ptt-button-send: #17b85a !important;
+
+  /* Butterbars (top notifications) */
+  --butterbar-primary: #e4e4e4 !important;
+  --butterbar-secondary: #8a8a8a !important;
+  --butterbar-connection-primary: #e4e4e4 !important;
+  --butterbar-connection-background: #0a0a0a !important;
+  --butterbar-fatal-primary: #f15c6d !important;
+  --butterbar-green-nux-primary: #25d366 !important;
+  --butterbar-blue-nux-primary: #53bdeb !important;
+  --butterbar-ad-action-info-primary: #53bdeb !important;
+  --butterbar-ad-action-warning-primary: #f5c451 !important;
+  --electron-deprecation-app-expired-header: #f5c451 !important;
+
+  /* Skeletons / loaders */
+  --skeleton-gradient-background-middle: #161616 !important;
+  --skeleton-gradient-background-start: #0d0d0d !important;
+  --skeleton-gradient-background-end: #0d0d0d !important;
+  --carousel-button-background-color: #000000 !important;
+
+  /* Message bubbles.
+     Not pure black by default: an incoming bubble at #000 on a #000 background
+     disappears. Toggle `wat-black-bubbles` (option in the popup) if you want
+     them gone anyway — the tail and the side the bubble sits on stay legible. */
+  --incoming-background: #0d0d0d !important;
+  --incoming-background-deeper: #0a0a0a !important;
+  --message-in: #0d0d0d !important;
+  --outgoing-background: #0a4d40 !important;
+  --outgoing-background-deeper: #083c32 !important;
+  --message-out: #0a4d40 !important;
+  /* Hover and selection states.
+     WhatsApp paints these with its green accent, which was the last place the
+     brand colour survived the black theme — hovering your own message showed a
+     green patch under the menu arrow. Hover is feedback, not identity, so it is
+     neutral grey here. `wat-black-bubbles` tightens them to #000 below. */
+  --outgoing-background-highlight: #0d0d0d !important;
+  --message-out-highlight: #0d0d0d !important;
+  --message-in-highlight: #0d0d0d !important;
+  /* Some builds name the hover state "-hover" instead of "-highlight"; alias
+     both so the accent never survives whichever spelling the build uses. */
+  --incoming-background-hover: #0d0d0d !important;
+  --outgoing-background-hover: #0d0d0d !important;
+  --icon-button-hover-background: #1a1a1a !important;
+  --button-round-background-hover: #1a1a1a !important;
+  --message-selection-highlight: rgba(255, 255, 255, 0.06) !important;
+  --reactions-bubble-border: rgba(255, 255, 255, 0.1) !important;
+  --attach-media-drop-overlay: rgba(0, 0, 0, 0.6) !important;
+  --product-image-button-background: rgba(255, 255, 255, 0.22) !important;
+  --location-cluster-background: #0d0d0d !important;
+}
+
+/* ---- WhatsApp Design System (WDS) tokens -----------------------------------
+   WhatsApp's current themes resolve the legacy tokens above *through* this
+   layer, e.g.
+
+     --incoming-background: var(--WDS-systems-bubble-surface-incoming);
+     --outgoing-background: var(--WDS-systems-bubble-surface-outgoing);
+     --app-background:     var(--WDS-background-wash-plain);
+     --navbar-background:  var(--WDS-surface-emphasized);
+
+   Overriding only the legacy names therefore leaves the real colours in place
+   (grey #242626 incoming bubbles, green #144D37 outgoing bubbles). The WDS
+   names below are the authoritative ones; the legacy overrides above are kept
+   as a fallback for older builds that do not define them.
+
+   Only surface and line tokens are touched. The WDS `content-*` tokens are left
+   alone so text contrast stays exactly as WhatsApp intends.
+   ------------------------------------------------------------------------- */
+
+html.wat-oled-dark,
+html.wat-oled-dark.dark,
+html.dark.wat-oled-dark {
+  /* App + chat washes */
+  --WDS-background-wash-plain: #000000 !important;
+  --WDS-background-wash-inset: #000000 !important;
+  --WDS-background-elevated-wash-plain: #000000 !important;
+  --WDS-background-elevated-wash-inset: #000000 !important;
+  --WDS-systems-chat-background-wallpaper: #000000 !important;
+
+  /* Panels: chat list, navbar, composer, attachment tray */
+  --WDS-surface-default: #000000 !important;
+  --WDS-surface-elevated-default: #000000 !important;
+  --WDS-surface-elevated-emphasized: #000000 !important;
+  --WDS-surface-emphasized: #000000 !important;
+  --WDS-components-surface-nav-bar: #000000 !important;
+  --WDS-systems-chat-surface-composer: #000000 !important;
+  --WDS-systems-chat-surface-tray: #000000 !important;
+
+  /* Separators. WhatsApp ships rgba(255,255,255,.1), which reads as a lot of
+     lines once everything around it is pure black, so halve it. */
+  --WDS-lines-divider: rgba(255, 255, 255, 0.05) !important;
+  --WDS-lines-outline-default: rgba(255, 255, 255, 0.05) !important;
+  --WDS-lines-outline-deemphasized: rgba(255, 255, 255, 0.05) !important;
+
+  /* Bubbles. Mirrors the legacy values above so both layers agree; the
+     optional black-bubble block below tightens these to #000. */
+  --WDS-systems-bubble-surface-incoming: #0d0d0d !important;
+  --WDS-systems-bubble-surface-outgoing: #0a4d40 !important;
+  --WDS-systems-bubble-surface-system: #0d0d0d !important;
+  --WDS-systems-bubble-surface-e2e: #0d0d0d !important;
+  --WDS-systems-bubble-surface-business: #0d0d0d !important;
+}
+
+/* ---- Message hover tint ---------------------------------------------------
+   Newer WhatsApp builds no longer use the legacy `-highlight` tokens for the
+   hover state. They paint it with:
+
+     color-mix(in srgb, var(--WDS-systems-bubble-surface-outgoing),
+               rgb(var(--WDS-accent-RGB)) 12%)
+
+   so overriding only `--outgoing-background-highlight` left the green accent
+   visible when hovering your own message. Force the accent used inside
+   outgoing rows to white: on the optional black bubbles this is a neutral grey
+   hover, and on the green palette it no longer turns brighter green. */
+
+:is(html.wat-oled-dark, html.wat-oled-dark.dark, html.dark.wat-oled-dark) #main .message-out,
+:is(html.wat-oled-dark, html.wat-oled-dark.dark, html.dark.wat-oled-dark) #main .message-out *,
+:is(html.wat-oled-dark, html.wat-oled-dark.dark, html.dark.wat-oled-dark) #main [data-id]:has(.message-out),
+:is(html.wat-oled-dark, html.wat-oled-dark.dark, html.dark.wat-oled-dark) #main [data-id]:has(.message-out) * {
+  --WDS-accent-RGB: 255, 255, 255 !important;
+}
+
+/* ---- Legacy surfaces the token set still misses ---------------------------
+   Panels, pickers and inputs that WhatsApp hardcodes rather than routing
+   through a token we already override. */
+
+html.wat-oled-dark,
+html.wat-oled-dark.dark,
+html.dark.wat-oled-dark {
+  --avatar-background: #000000 !important;
+  --empty-state-background: #000000 !important;
+  --picker-background: #000000 !important;
+  --chip-button-background: #0d0d0d !important;
+  --button-round-background-inverted: #000000 !important;
+  --button-reject-background: #101010 !important;
+  --cover-image-background: #000000 !important;
+  --qc-button-border: rgba(255, 255, 255, 0.05) !important;
+  --panel-input-background: #000000 !important;
+  --transient-background: #000000 !important;
+  --video-player-background: #000000 !important;
+  --comments-modal-background: #000000 !important;
+  --icon-in-cell-frame-background: #000000 !important;
+  --ptt-draft-waveform-background: #2a2a2a !important;
+  --ptt-ooc-background: #2a2a2a !important;
+  --multi-skin-tone-picker-emoji-selected-background: #2a2a2a !important;
+
+  /* `rgba(var(--x-rgb), a)` keeps the old blue-grey tint even when the hex
+     token above is black, so the RGB triplets have to be zeroed too. */
+  --background-default-rgb: 0, 0, 0 !important;
+  --background-default-hover-rgb: 11, 11, 11 !important;
+  --panel-background-rgb: 0, 0, 0 !important;
+  --app-background-rgb: 0, 0, 0 !important;
+  --drawer-background-rgb: 0, 0, 0 !important;
+}
+
+/* ---- Optional: true-black message bubbles -------------------------------- */
+
+html.wat-oled-dark.wat-black-bubbles {
+  --incoming-background: #000000 !important;
+  --incoming-background-deeper: #000000 !important;
+  --message-in: #000000 !important;
+  --outgoing-background: #000000 !important;
+  --outgoing-background-deeper: #000000 !important;
+  --message-out: #000000 !important;
+
+  /* The layer the legacy names above actually resolve through. */
+  --WDS-systems-bubble-surface-incoming: #000000 !important;
+  --WDS-systems-bubble-surface-outgoing: #000000 !important;
+  --WDS-systems-bubble-surface-system: #000000 !important;
+  --WDS-systems-bubble-surface-e2e: #000000 !important;
+  --WDS-systems-bubble-surface-business: #000000 !important;
+
+  /* Hovering a black bubble must not paint a patch of colour on it either. */
+  --outgoing-background-highlight: #000000 !important;
+  --message-out-highlight: #000000 !important;
+  --message-in-highlight: #000000 !important;
+  --incoming-background-hover: #000000 !important;
+  --outgoing-background-hover: #000000 !important;
+
+  /* Action buttons on black bubbles must not glow green. */
+  --highlight: #000000 !important;
+  --button-secondary: #1a1a1a !important;
+  --button-secondary-hover: #2a2a2a !important;
+  --button-primary: #1a1a1a !important;
+  --button-primary-background: #1a1a1a !important;
+  --button-primary-background-hover: #2a2a2a !important;
+  --button-alternative: #1a1a1a !important;
+  --quick-action-button: #1a1a1a !important;
+  --checkbox-mark: #1a1a1a !important;
+  --payment-amount: #1a1a1a !important;
+}
+
+/* No bubble border on purpose. A hairline was added here earlier to keep black
+   bubbles readable, but on a true-black chat it draws a visible line around
+   every single message. Direction is carried by the tail and the side the
+   bubble sits on instead. */
+
+/* ---- Optional: remove the doodle wallpaper ------------------------------- */
+
+html.wat-oled-dark.wat-no-wallpaper #main [data-asset-wallpaper],
+html.wat-oled-dark.wat-no-wallpaper #main [class*="Wallpaper"] {
+  background-image: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---- Elements the token set does not fully cover ------------------------ */
+
+/* Deliberately NOT `#main` or the wallpaper layer: per-chat backgrounds paint there
+   via `[data-wat-chat-bg]` in chat-background.css, and an !important black rule here
+   would outrank them and erase the user's chosen background. #side (the chat list) is
+   safe, since no custom background is ever applied to it. */
+html.wat-oled-dark body,
+html.wat-oled-dark #app {
+  background-color: #000000 !important;
+}
+
+html.wat-oled-dark #side {
+  background-color: #000000 !important;
+}
+
+/* Chats with no background assigned to them. WhatsApp repaints #main on several
+   occasions (opening a conversation, the typing indicator appearing, scrolling to
+   the newest message) and its own value is not always #000, so the surface visibly
+   shifts shade mid-chat. Pinned here instead, where it cannot change.
+
+   `:not([data-wat-chat-bg])` is what keeps this safe: a background the user picked
+   sets that attribute, so it always wins over this rule. */
+html.wat-oled-dark #main:not([data-wat-chat-bg]) {
+  background-color: #000000 !important;
+}
+
+/* Native UI widgets that ignore CSS variables. */
+html.wat-oled-dark input,
+html.wat-oled-dark textarea,
+html.wat-oled-dark select {
+  color-scheme: dark;
+  background-color: #0d0d0d !important;
+  color: #e8e8e8 !important;
+  caret-color: #25d366 !important;
+}
+
+html.wat-oled-dark input::placeholder,
+html.wat-oled-dark textarea::placeholder {
+  color: #6a6a6a !important;
+}
+
+/* ---- Search / "start a new chat" field -----------------------------------
+   WhatsApp paints this with generated `x*` utility classes rather than a theme
+   token, so the `--search-*` overrides above never reach it. The visible pill is
+   a *wrapper* around the field, not the field itself, so both are handled: the
+   field goes transparent and the wrapper goes pure black.
+
+   `:has()` is used to reach the wrapper because it has no stable attribute and
+   there is no parent selector. Every ancestor it matches is already forced to
+   black by the #side rule above, so matching them broadly costs nothing. */
+
+html.wat-oled-dark #side input[data-tab],
+html.wat-oled-dark #side input[type="text"] {
+  background-color: transparent !important;
+}
+
+html.wat-oled-dark #side [role="search"],
+html.wat-oled-dark #side [role="searchbox"],
+html.wat-oled-dark #side div:has(input[data-tab="3"]) {
+  background-color: #000000 !important;
+  box-shadow: none !important;
+}
+
+/* Thin, dark scrollbars — the default Chrome light scrollbar is blinding on #000. */
+html.wat-oled-dark * {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a2a transparent;
+}
+
+html.wat-oled-dark *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html.wat-oled-dark *::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html.wat-oled-dark *::-webkit-scrollbar-thumb {
+  background: #2a2a2a !important;
+  border-radius: 3px;
+}
+
+html.wat-oled-dark *::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a !important;
+}
+
+/* Catch-all: any button inside a message row that WhatsApp paints green on hover.
+   Deliberately excludes generic [aria-label] nodes: WhatsApp puts aria-label on
+   message text too, and the old selector turned ordinary text grey on hover. */
+html.wat-oled-dark [data-id] [role="button"]:hover,
+html.wat-oled-dark [data-id] button:hover,
+html.wat-oled-dark [data-id] [data-icon]:hover {
+  background-color: #1a1a1a !important;
+  color: inherit !important;
+}
+
+/* The row itself is the last place the accent survives. Some builds repaint the
+   whole outgoing row on hover instead of honouring the highlight token, so force
+   the tint flat on the row, keyed to the same token the bubbles use — that keeps
+   the `wat-black-bubbles` toggle consistent (black there, grey here). */
+html.wat-oled-dark #main [data-id].message-out:hover,
+html.wat-oled-dark #main [data-id].message-out:focus-within {
+  background-color: var(--outgoing-background-highlight) !important;
+  background-image: none !important;
+}
+html.wat-oled-dark #main [data-id].message-in:hover,
+html.wat-oled-dark #main [data-id].message-in:focus-within {
+  background-color: var(--incoming-background-highlight) !important;
+  background-image: none !important;
+}
+
+/* The menu arrow at the top-right of an outgoing message paints the accent as a
+   gradient ("sfumatura") on hover — a `background-image`, which the catch-all's
+   `background-color` never touches. Flatten any control the pointer is actually
+   over. Scoped to the hover state and to control-like elements only, so a voice
+   note's waveform or the bubble's tail keeps its background. */
+html.wat-oled-dark #main [data-id].message-out:hover [role="button"],
+html.wat-oled-dark #main [data-id].message-out:hover [data-icon],
+html.wat-oled-dark #main [data-id].message-out:hover button {
+  background-color: var(--outgoing-background-highlight) !important;
+  background-image: none !important;
+}
+
+/* Selection colour. */
+html.wat-oled-dark ::selection {
+  background: rgba(37, 211, 102, 0.28);
+  color: #ffffff;
+}
+
+/* ---- Optional: round avatars -------------------------------------------- */
+
+/* Avatars only. The old rule rounded every <img> and every background-image on
+   the page, which turned sent photos, stickers and link previews into circles. */
+html.wat-oled-dark.wat-round-avatars #side img:not(.emoji),
+html.wat-oled-dark.wat-round-avatars #main header img:not(.emoji),
+html.wat-oled-dark.wat-round-avatars #side [style*="background-image"],
+html.wat-oled-dark.wat-round-avatars #main header [style*="background-image"] {
+  border-radius: 50% !important;
+}
+
+/* =============================================================================
+   Compiled under a light OS theme but dark WhatsApp theme.
+   Selectors scoped to the classes we control, so this only ever affects our own
+   injected UI, never WhatsApp's DOM.
+   ========================================================================== */
+
+.wat-panel,
+.wat-toast,
+.wat-marker {
+  color-scheme: dark;
+}

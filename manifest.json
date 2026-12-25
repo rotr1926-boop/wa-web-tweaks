@@ -1,0 +1,101 @@
+{
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "0.5.0",
+  "description": "__MSG_extDescription__",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://*.whatsapp.net/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "commands": {
+    "toggle-deleted-recovery": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "__MSG_cmdToggleDeleted__"
+    },
+    "toggle-oled-dark": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "__MSG_cmdToggleDark__"
+    },
+    "toggle-blur-media": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "__MSG_cmdToggleBlur__"
+    },
+    "toggle-privacy-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "__MSG_cmdTogglePrivacy__"
+    }
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "src/assets/icons/icon-16.png",
+      "32": "src/assets/icons/icon-32.png",
+      "48": "src/assets/icons/icon-48.png",
+      "128": "src/assets/icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "src/assets/icons/icon-16.png",
+    "32": "src/assets/icons/icon-32.png",
+    "48": "src/assets/icons/icon-48.png",
+    "128": "src/assets/icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "css": [
+        "src/content/features/oled-dark.css",
+        "src/content/features/deleted-messages.css",
+        "src/content/features/chat-background.css",
+        "src/content/features/layout.css",
+        "src/content/features/last-seen.css"
+      ],
+      "js": [
+        "src/shared/defaults.js",
+        "src/shared/i18n.js",
+        "src/content/namespace.js",
+        "src/content/core/selectors.js",
+        "src/content/core/util.js",
+        "src/content/core/settings.js",
+        "src/content/core/registry.js",
+        "src/content/core/dom-watcher.js",
+        "src/content/core/chat-identity.js",
+        "src/content/core/row-sequence.js",
+        "src/content/core/media-cache.js",
+        "src/content/core/diagnostics.js",
+        "src/content/features/oled-dark.js",
+        "src/content/features/deleted/text.js",
+        "src/content/features/deleted/rows.js",
+        "src/content/features/deleted/render.js",
+        "src/content/features/deleted/indicator.js",
+        "src/content/features/deleted/store.js",
+        "src/content/features/deleted-messages.js",
+        "src/content/features/chat-background.js",
+        "src/content/features/layout.js",
+        "src/content/features/last-seen.js",
+        "src/content/bootstrap.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}
