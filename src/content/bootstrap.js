@@ -87,7 +87,15 @@
 
         case "identify-chat":
           try {
-            sendResponse({ ok: true, chat: NS.chat.identify() });
+            const chat = NS.chat.identifyAsync ? NS.chat.identifyAsync() : NS.chat.identify();
+            if (chat && typeof chat.then === "function") {
+              chat.then(
+                (resolved) => sendResponse({ ok: true, chat: resolved }),
+                (err) => sendResponse({ ok: false, error: String(err) })
+              );
+              return true; // async response
+            }
+            sendResponse({ ok: true, chat });
           } catch (err) {
             sendResponse({ ok: false, error: String(err) });
           }

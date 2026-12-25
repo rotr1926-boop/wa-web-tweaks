@@ -1941,8 +1941,15 @@ function identityNode({ attrs = {}, text = "", childrenBySelector = {} } = {}) {
   };
 }
 
-function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, header = null } = {}) {
+function loadChatIdentity({
+  href = "https://web.whatsapp.com/",
+  main = null,
+  header = null,
+  indexedDB: fakeIdb = undefined,
+  watcher = undefined,
+} = {}) {
   const sandbox = { console, location: { href } };
+  if (fakeIdb) sandbox.indexedDB = fakeIdb;
   sandbox.window = sandbox;
   sandbox.self = sandbox;
   const S = {
@@ -1962,6 +1969,7 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
       },
     }),
     i18n: { t: (key, fallback) => fallback || key },
+    watcher: watcher || { requestApply() {} },
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(read("src/content/core/chat-identity.js"), ctx, {
@@ -2055,6 +2063,45 @@ function loadChatIdentity({ href = "https://web.whatsapp.com/", main = null, hea
     key: "Bob",
     jid: null,
     label: "Bob",
+    source: "header",
+  });
+
+  // Pane state flags with "chat" in the attribute name, value "1": these used
+  // to become the chat key for every conversation, so one chat's wallpaper
+  // applied everywhere and overrode the global default.
+  const flagMain = identityNode({
+    attrs: {
+      "data-chat-open": "1",
+      "data-chat-id": "1",
+      "data-chat-active": "1",
+      "data-conversation-active": "1",
+    },
+    childrenBySelector: { "[data-id]": [] },
+  });
+  const fromFlags = loadChatIdentity({ main: flagMain, header: bobHeader });
+  check("chat identity: pane state flags (value 1) are not chat keys", fromFlags.chat.identify(), {
+    key: "Bob",
+    jid: null,
+    label: "Bob",
+    source: "header",
+  });
+
+  // Header chrome labels (avatar titles, buttons) must be skipped in favour of
+  // the real contact name instead of keying every chat to "Profile details".
+  const uiHeader = identityNode({
+    childrenBySelector: {
+      name: [
+        identityNode({ attrs: { title: "Profile details" }, text: "Profile details" }),
+        identityNode({ attrs: { title: "Mario" }, text: "Mario" }),
+      ],
+    },
+  });
+  const uiMain = identityNode({ childrenBySelector: { "[data-id]": [] } });
+  const fromUiHeader = loadChatIdentity({ main: uiMain, header: uiHeader });
+  check("chat identity: static header UI labels skipped", fromUiHeader.chat.identify(), {
+    key: "Mario",
+    jid: null,
+    label: "Mario",
     source: "header",
   });
 
@@ -2384,6 +2431,66 @@ function loadChatBackgroundFeature(options = {}) {
     "backgrounds: pane marker cleared with the background",
     [f.attrs.has("data-wat-chat-bg"), f.paneAttrs.has("data-wat-bg-pane")],
     [false, false]
+  );
+}
+
+/* ---- per-chat wallpaper must not leak to other chats ------------------- */
+
+{
+  const f = loadChatBackgroundFeature();
+
+  // Real-world stored state: one chat wallpaper keyed "1" (from a pane state
+  // flag), label "amore", plus a global default (black). The wallpaper must
+  // apply only to the chat labelled "amore"; every other chat keeps the default.
+  const leakCfg = {
+    enabled: true,
+    dim: 0.35,
+    default: { type: "none", value: "#000000", fit: "cover", at: 1 },
+    items: [
+      { id: "m1", key: "1", label: "amore", type: "color", value: "#aa00aa", fit: "cover", at: 2 },
+    ],
+  };
+  f.setChat({ key: "amore", jid: null, label: "amore", source: "header" });
+  f.setBackgrounds(leakCfg);
+  let report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: numeric mis-keyed entry adopted only by its own label",
+    [report.entrySource, report.entryId, f.styleProps.get("--wat-bg-color")],
+    ["legacy", "m1", "#aa00aa"]
+  );
+
+  f.setChat({ key: "Luigi", jid: null, label: "Luigi", source: "header" });
+  f.setBackgrounds(leakCfg);
+  report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: other chat keeps global default (no wallpaper leak)",
+    [
+      report.entrySource,
+      report.entryId,
+      report.defaultUsed,
+      f.styleProps.get("--wat-bg-color"),
+      f.attrs.get("data-wat-chat-bg"),
+    ],
+    ["default", "default", true, "#000000", "1"]
+  );
+
+  // An anonymous/fallback chat identity must never claim per-chat entries,
+  // even stale ones keyed "__unknown__" or by a placeholder label.
+  f.setChat({ key: "__unknown__", jid: null, label: "Unnamed chat", source: "fallback" });
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: { type: "color", value: "#112233", fit: "cover", at: 1 },
+    items: [
+      { id: "u1", key: "__unknown__", label: "Unnamed chat", type: "color", value: "#ff0000", fit: "cover", at: 2 },
+      { id: "d1", key: "1", label: "Profile details", type: "color", value: "#00ff00", fit: "cover", at: 3 },
+    ],
+  });
+  report = await f.NS.backgrounds.probe();
+  check(
+    "backgrounds: fallback chat uses default and ignores placeholder entries",
+    [report.entrySource, report.entryId, f.styleProps.get("--wat-bg-color")],
+    ["default", "default", "#112233"]
   );
 }
 
@@ -2771,6 +2878,30 @@ function loadChatBackgroundFeature(options = {}) {
 }
 
 {
+  // A placeholder/state identity ("1") is not a usable chat key: the popup
+  // must treat it as "no chat open" and refuse to save under it.
+  const badChat = { key: "1", jid: null, label: "amore", source: "attr:data-chat-open" };
+  const p = popupSandbox({
+    extraScripts: ["src/popup/popup.js"],
+    initialStored: { settings: { backgrounds: { enabled: true, items: [] } } },
+    tabResponder: (msg) => (msg.type === "identify-chat" ? { ok: true, chat: badChat } : null),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  p.setTabs([{ id: 9 }]);
+  const detectChat = vm.runInContext("detectChat", p.ctx);
+  await detectChat();
+  check(
+    "popup backgrounds: placeholder chat key rejected as no chat",
+    [
+      vm.runInContext("activeChat", p.ctx),
+      p.getEl("#bg-chat-name").textContent,
+      p.getEl("#btn-bg-save").disabled,
+    ],
+    [null, "no chat open", true]
+  );
+}
+
+{
   const base = {
     chatKey: "amore",
     chatLabel: "amore",
@@ -3131,6 +3262,217 @@ function loadOledFeature() {
     "popup palette: unknown preset ignored",
     p.getStored().settings.dark.custom.accent,
     "#4d9dff"
+  );
+}
+
+
+/* ---- IndexedDB chat identity (current WhatsApp Web strips JIDs from DOM) */
+
+function fakeModelStorageDb({ chats = [], messages = [] } = {}) {
+  const stores = {
+    chat: chats.map((c) => ({ key: c.jid, value: { name: c.name } })),
+    message: messages.map((m) => ({ key: m.key, value: m.value || {} })),
+  };
+  const makeStore = (items) => ({
+    openCursor(range, direction) {
+      const req = {};
+      let idx = direction === "prev" ? items.length - 1 : 0;
+      const step = direction === "prev" ? -1 : 1;
+      const tick = () => {
+        setTimeout(() => {
+          if (idx < 0 || idx >= items.length) {
+            req.result = null;
+          } else {
+            const item = items[idx];
+            idx += step;
+            req.result = {
+              key: item.key,
+              value: item.value,
+              continue() {
+                tick();
+              },
+            };
+          }
+          if (req.onsuccess) req.onsuccess();
+        }, 0);
+      };
+      tick();
+      return req;
+    },
+    get(key) {
+      const req = {};
+      setTimeout(() => {
+        const hit = items.find((it) => it.key === key);
+        req.result = hit ? hit.value : undefined;
+        if (req.onsuccess) req.onsuccess();
+      }, 0);
+      return req;
+    },
+  });
+  const db = {
+    objectStoreNames: ["chat", "message"],
+    close() {},
+    transaction(name) {
+      return { abort() {}, objectStore: () => makeStore(stores[name] || []) };
+    },
+  };
+  return {
+    databases: () => Promise.resolve([{ name: "model-storage" }]),
+    open() {
+      const req = {};
+      setTimeout(() => {
+        req.result = db;
+        if (req.onsuccess) req.onsuccess();
+      }, 0);
+      return req;
+    },
+  };
+}
+
+{
+  const header = identityNode({ childrenBySelector: { name: [identityNode({ text: "amore" })] } });
+  const bareMsg = "AC52B09D6AFB67D7F7420DEF03074F86";
+  const msgNode = identityNode({ attrs: { "data-id": bareMsg } });
+  const main = identityNode({ childrenBySelector: { "[data-id]": [msgNode] } });
+
+  check(
+    "chat identity: store key parsing (message key -> chat JID)",
+    [
+      loadChatIdentity().chat.parseStoreChatJid(
+        "false_64760255135807@lid_" + bareMsg
+      ),
+      loadChatIdentity().chat.parseStoreChatJid(
+        "true_15550100001@s.whatsapp.net_ABC"
+      ),
+      loadChatIdentity().chat.parseStoreChatJid("not-a-jid"),
+    ],
+    ["64760255135807@lid", "15550100001@c.us", null]
+  );
+
+  const idb = fakeModelStorageDb({
+    messages: [{ key: "false_64760255135807@lid_" + bareMsg }],
+  });
+  const id = loadChatIdentity({ main, header, indexedDB: idb });
+  const resolvedMsg = await id.chat.identifyAsync();
+  check("chat identity: IndexedDB message-key JID resolves bare DOM msg id", resolvedMsg, {
+    key: "64760255135807@lid",
+    jid: "64760255135807@lid",
+    label: "amore",
+    source: "indexeddb",
+  });
+
+  // Unique chat-store name: resolves even with no rendered messages.
+  const idbName = fakeModelStorageDb({
+    chats: [{ jid: "15550100001@c.us", name: "Mario" }],
+  });
+  const marioHeader = identityNode({
+    childrenBySelector: { name: [identityNode({ text: "Mario" })] },
+  });
+  const emptyMain = identityNode({ childrenBySelector: { "[data-id]": [] } });
+  const fromName = loadChatIdentity({
+    main: emptyMain,
+    header: marioHeader,
+    indexedDB: idbName,
+  });
+  check(
+    "chat identity: unique chat-store name maps to phone JID",
+    await fromName.chat.identifyAsync(),
+    { key: "15550100001@c.us", jid: "15550100001@c.us", label: "Mario", source: "indexeddb" }
+  );
+
+  // Two contacts with the same display name: the visible message id decides.
+  const dupIdb = fakeModelStorageDb({
+    chats: [
+      { jid: "111111111@lid", name: "Mario" },
+      { jid: "222222222@lid", name: "Mario" },
+    ],
+    messages: [{ key: "true_222222222@lid_" + bareMsg }],
+  });
+  const dup = loadChatIdentity({
+    main,
+    header: marioHeader,
+    indexedDB: dupIdb,
+  });
+  check(
+    "chat identity: duplicate contact names disambiguated by message id",
+    await dup.chat.identifyAsync(),
+    { key: "222222222@lid", jid: "222222222@lid", label: "Mario", source: "indexeddb" }
+  );
+
+  // Sync identify falls back to the header name while the async lookup runs,
+  // then switches to the JID and asks for a re-apply once it lands.
+  let reapplied = 0;
+  const idbSync = fakeModelStorageDb({
+    messages: [{ key: "false_64760255135807@lid_" + bareMsg }],
+  });
+  const syncId = loadChatIdentity({
+    main,
+    header,
+    indexedDB: idbSync,
+    watcher: { requestApply: () => { reapplied += 1; } },
+  });
+  const before = syncId.chat.identify();
+  await new Promise((r) => setTimeout(r, 30));
+  const after = syncId.chat.identify();
+  check(
+    "chat identity: async lookup upgrades header fallback to JID and re-applies",
+    [before.key, before.source, after.key, after.source, reapplied > 0],
+    ["amore", "header", "64760255135807@lid", "indexeddb", true]
+  );
+}
+
+/* ---- legacy name-keyed wallpaper migrates to JID (duplicate names safe) -- */
+
+{
+  const f = loadChatBackgroundFeature();
+  const calls = [];
+  f.NS.settings = {
+    async get() {
+      return {
+        backgrounds: {
+          enabled: true,
+          dim: 0.35,
+          default: null,
+          items: [
+            { id: "old1", key: "1", label: "Mario", type: "color", value: "#aa00aa", fit: "cover", at: 1 },
+          ],
+        },
+      };
+    },
+    async replaceAll(next) {
+      calls.push(next);
+    },
+  };
+  f.setChat({ key: "64760255135807@lid", jid: "64760255135807@lid", label: "Mario", source: "indexeddb" });
+  f.setBackgrounds({
+    enabled: true,
+    dim: 0.35,
+    default: { type: "none", value: "#000000", fit: "cover", at: 1 },
+    items: [
+      { id: "old1", key: "1", label: "Mario", type: "color", value: "#aa00aa", fit: "cover", at: 1 },
+    ],
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  const migrated = calls[0] && calls[0].backgrounds && calls[0].backgrounds.items[0];
+  check(
+    "backgrounds: legacy label-matched entry is re-keyed to the JID",
+    [migrated && migrated.id, migrated && migrated.key],
+    ["old1", "64760255135807@lid"]
+  );
+}
+
+/* ---- video player seek bar: range inputs not given a grey block --------- */
+
+{
+  const css = read("src/content/features/oled-dark.css");
+  check(
+    "oled-dark css: range/checkbox inputs excluded from surface background rule",
+    {
+      excludesRange: /html\.wat-oled-dark input:not\(\[type="range"\]\)/.test(css),
+      excludesCheckbox: /:not\(\[type="checkbox"\]\)/.test(css),
+      noBareInputRule: !/html\.wat-oled-dark input\s*[,{]/.test(css),
+    },
+    { excludesRange: true, excludesCheckbox: true, noBareInputRule: true }
   );
 }
 

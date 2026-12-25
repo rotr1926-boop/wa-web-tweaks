@@ -93,13 +93,32 @@
     );
   }
 
+  /**
+   * Placeholder/state values that can never identify a chat on their own:
+   * "__unknown__" is the anonymous fallback, "1"/"0"/"default"/UI chrome words
+   * came from older builds that mis-keyed entries to a shared pane attribute.
+   * A real description label ("Mario", "amore", ...) is still allowed for
+   * legacy adoption, but these never act as unique chat keys.
+   */
+  const PLACEHOLDER_IDENTITY_RE =
+    /^(?:__unknown__|__default__|default|none|null|undefined|true|false|on|off|yes|no|open|closed|loading|ready|main|panel|chat|chats|conversation|conversations|profile details|contact info|unnamed chat|chat senza nome|\d{1,3})$/i;
+
+  function isPlaceholderIdentity(value) {
+    const norm = NS.util.normaliseLabel(value);
+    return !norm || PLACEHOLDER_IDENTITY_RE.test(norm);
+  }
+
   function findItem(items, key) {
-    if (!key) return null;
-    const byKey = items.find((i) => i.key === key);
+    if (!key || isPlaceholderIdentity(key)) return null;
+    const byKey = items.find((i) => i.key === key && !isPlaceholderIdentity(i.key));
     if (byKey) return byKey;
     // Fall back to a normalised comparison so small naming differences match.
     const norm = NS.util.normaliseLabel(key);
-    return items.find((i) => NS.util.normaliseLabel(i.key) === norm) || null;
+    return (
+      items.find(
+        (i) => !isPlaceholderIdentity(i.key) && NS.util.normaliseLabel(i.key) === norm
+      ) || null
+    );
   }
 
   /**
@@ -116,10 +135,11 @@
     const direct = findItem(items, chat.key);
     if (direct) return direct;
     const norm = chat.label ? NS.util.normaliseLabel(chat.label) : "";
-    if (!norm) return null;
+    if (!norm || isPlaceholderIdentity(norm)) return null;
     const legacy = items.find(
       (i) =>
         !isJidKey(i.key) &&
+        !isPlaceholderIdentity(i.label) &&
         (NS.util.normaliseLabel(i.key) === norm ||
           NS.util.normaliseLabel(i.label) === norm)
     );
@@ -132,16 +152,56 @@
    */
   function resolveEntry(bg, chat) {
     if (!chat) return { item: null, source: null };
-    const direct = findItem(bg.items, chat.key);
-    if (direct) return { item: direct, source: "chat" };
-    const legacy = findForChat(bg.items, chat);
-    if (legacy) return { item: legacy, source: "legacy" };
+    /* A fallback/anonymous chat identity must never claim a per-chat entry
+     * (including a stale one keyed "__unknown__"); only the global default is
+     * safe there. */
+    if (chat.source !== "fallback" && !isPlaceholderIdentity(chat.key)) {
+      const direct = findItem(bg.items, chat.key);
+      if (direct) return { item: direct, source: "chat" };
+      const legacy = findForChat(bg.items, chat);
+      if (legacy) return { item: legacy, source: "legacy" };
+    }
     if (bg.default) return { item: bg.default, source: "default" };
     return { item: null, source: null };
   }
 
   function entryFor(bg, chat) {
     return resolveEntry(bg, chat).item;
+  }
+
+  const migratingLegacy = new Set();
+
+  /**
+   * A legacy entry matched by contact display name is re-keyed to the chat's
+   * stable JID as soon as one is known, so two contacts with the same display
+   * name can never keep sharing it: once the first chat adopts it the stored
+   * key is a JID (excluded from label matching for the other chat).
+   */
+  function migrateLegacyEntry(item, chat) {
+    if (!item || !chat || !chat.jid || isJidKey(item.key)) return;
+    if (!NS.settings || typeof NS.settings.get !== "function" || typeof NS.settings.replaceAll !== "function") return;
+    if (migratingLegacy.has(item.id)) return;
+    migratingLegacy.add(item.id);
+    const cleanup = () => migratingLegacy.delete(item.id);
+    NS.settings
+      .get()
+      .then((current) => {
+        if (!current || !current.backgrounds || !Array.isArray(current.backgrounds.items)) return;
+        const idx = current.backgrounds.items.findIndex(
+          (i) => i.id === item.id && !isJidKey(i.key)
+        );
+        if (idx < 0) return;
+        const items = current.backgrounds.items.slice();
+        items[idx] = Object.assign({}, items[idx], {
+          key: chat.key,
+          label: chat.label || items[idx].label,
+        });
+        const next = Object.assign({}, current, {
+          backgrounds: Object.assign({}, current.backgrounds, { items }),
+        });
+        return NS.settings.replaceAll(next);
+      })
+      .then(cleanup, cleanup);
   }
 
   function clearBackground() {
@@ -360,12 +420,15 @@
         return;
       }
 
-      const item = entryFor(bg, chat);
+      const resolved = resolveEntry(bg, chat);
+      const item = resolved.item;
 
       if (!item) {
         clearBackground();
         return;
       }
+
+      if (resolved.source === "legacy" && chat.jid) migrateLegacyEntry(item, chat);
 
       // Images need an async read; paint synchronously first, then refine.
       if (item.type === "image") {

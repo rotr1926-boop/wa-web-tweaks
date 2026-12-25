@@ -509,16 +509,25 @@ left alone; an active custom background hides it too).
 Conversations are identified by a stable WhatsApp JID whenever one is available
 (`core/chat-identity.js`), in this order: a JID in the URL, a JID-bearing `data-*`
 attribute on the conversation pane or on a header/contact node, the JID embedded in a
-rendered message's `data-id` (`false_<jid>_<message-id>` or `true_<jid>_<message-id>`), a
-non-JID chat `data-*` attribute, and finally the contact display name from the header.
-Attributes that describe the pane's UI state (chat theme, wallpaper) and generic or
-wallpaper-asset values (`default`, `main`, `default_chat_wallpaper`, …) are never used
-as chat keys: they would collide across chats and with the global default, which showed
-up as two wallpapers at once. JID keys survive contact renames and are shared by
-backgrounds and deleted-message recovery. Entries and recovery caches saved by older
-builds under the display name are still matched and are migrated to the JID when the
-chat is detected; for backgrounds the legacy match also adopts mis-keyed entries by
-their label, and saving again re-keys them. While a custom background is painted, every
+legacy message `data-id` (`false_<jid>_<message-id>` or `true_<jid>_<message-id>`), and
+the chat JID stored in WhatsApp's `model-storage` **IndexedDB** (current clients render
+bare message ids in the DOM; the `message` store keys are
+`false_<chatJid>_<message-id>` / `true_<chatJid>_<message-id>`, so looking up a visible
+message id yields the phone number `@c.us`, privacy `@lid` or group `@g.us` JID; unique
+chat-store name matching is used as a fast path). An explicit non-JID chat `data-*`
+identifier and, as a last resort, the contact display name from the header are kept for
+clients where no stable id can be obtained. The IndexedDB lookup is asynchronous: the
+header name is used provisionally, the JID is cached per visible message id, and a
+re-apply is requested as soon as it resolves. Attributes that describe the pane's UI
+state (chat theme, wallpaper, `data-chat-open="1"`, …), static header chrome labels
+("Profile details", …) and generic or wallpaper-asset values (`default`, `main`,
+`default_chat_wallpaper`, …) are never used as chat keys: they would collide across
+chats and with the global default. JID keys survive contact renames and are shared by
+backgrounds and deleted-message recovery; two contacts saved under the same display name
+still get distinct keys. Entries and recovery caches saved by older builds under the
+display name are matched and migrated to the JID when the chat is detected (a
+label-matched legacy background is automatically re-keyed to the JID once adopted), and
+saving again re-keys them. While a custom background is painted, every
 WhatsApp wallpaper layer in the conversation pane (doodle overlay, stock wallpaper
 image/thumbnail/dim, legacy theme assets) is hidden, so only the chosen background is
 visible; the popup background report prints a `layers` line when any extra layer was
@@ -626,14 +635,15 @@ The full policy is in [PRIVACY.md](PRIVACY.md). In short:
 - **This is not an official integration.** Cosmetic changes are harmless; using the
   extension to automate sending messages violates WhatsApp's terms and can get the
   account banned. This project exists for appearance only.
-- **Chat identity prefers a JID, but falls back to the display name.** WhatsApp exposes a
-  JID in some URLs, attributes or message `data-id` values; when it does, backgrounds and
-  recovery follow the contact across renames. In an empty chat or a DOM rewrite where none
-  of those are available, the header name is the fallback, so two conversations with the
-  same display name can share a key and a legacy name-keyed entry cannot be proven to
-  belong to a renamed contact. Recovery still refuses to cross keys, so this costs recall,
-  never accuracy — a message is left unrestored rather than restored in the wrong
-  conversation.
+- **Chat identity prefers a JID, but falls back to the display name.** When a JID is
+  available in the URL, attributes, legacy message `data-id` or the `model-storage`
+  IndexedDB (the normal path on current clients, mapped from visible message ids or a
+  unique chat name), backgrounds and recovery follow the contact across renames and two
+  contacts with the same display name stay distinct. If IndexedDB is blocked/missing and
+  no JID is exposed (e.g. a brand-new chat with no rendered messages), the header name
+  is the last-resort fallback, so two such conversations can share a key. Recovery still
+  refuses to cross keys, so this costs recall, never accuracy — a message is left
+  unrestored rather than restored in the wrong conversation.
 - **Selectors are the fragile part.** See the diagnostics above.
 - **Recovery needs proof, and proof is not always available.** A deletion is recovered only
   when the notice can be tied to a remembered message by its id, or by taking the exact

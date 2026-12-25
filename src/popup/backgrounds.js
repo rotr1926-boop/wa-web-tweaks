@@ -24,17 +24,30 @@ function normaliseLabel(value) {
  * A direct key match always wins; otherwise a non-JID entry whose key or label
  * matches the chat is adopted, so pressing Apply/Update re-keys it correctly.
  */
+const PLACEHOLDER_IDENTITY_RE =
+  /^(?:__unknown__|__default__|default|none|null|undefined|true|false|on|off|yes|no|open|closed|loading|ready|main|panel|chat|chats|conversation|conversations|profile details|contact info|unnamed chat|chat senza nome|\d{1,3})$/i;
+
+function isPlaceholderIdentity(value) {
+  const norm = normaliseLabel(value);
+  return !norm || PLACEHOLDER_IDENTITY_RE.test(norm);
+}
+
+function chatIdentityUsable(chat) {
+  return !!(chat && chat.source !== "fallback" && !isPlaceholderIdentity(chat.key));
+}
+
 function findChatBackground(chat) {
-  if (!chat) return null;
+  if (!chatIdentityUsable(chat)) return null;
   const items = (settings.backgrounds && settings.backgrounds.items) || [];
-  const direct = items.find((i) => i.key === chat.key);
+  const direct = items.find((i) => i.key === chat.key && !isPlaceholderIdentity(i.key));
   if (direct) return direct;
   const norm = normaliseLabel(chat.label);
-  if (!norm) return null;
+  if (!norm || isPlaceholderIdentity(norm)) return null;
   return (
     items.find(
       (i) =>
         !isJidKey(i.key) &&
+        !isPlaceholderIdentity(i.label) &&
         (normaliseLabel(i.key) === norm || normaliseLabel(i.label) === norm)
     ) || null
   );
@@ -428,7 +441,8 @@ async function detectChat() {
   const res = await toTab({ type: "identify-chat" });
   activeChat = res && res.ok ? res.chat : null;
 
-  if (!activeChat) {
+  if (!chatIdentityUsable(activeChat)) {
+    activeChat = null;
     nameEl.textContent = t("popup_no_chat_open", "no chat open");
     keyEl.textContent = "";
     setNote(
@@ -536,7 +550,7 @@ function readEditorValue() {
 
 async function saveBackground() {
   const note = $("#bg-note");
-  if (!activeChat) {
+  if (!chatIdentityUsable(activeChat)) {
     setNote(note, t("popup_no_chat_detected", "No chat detected."), "bad");
     return;
   }

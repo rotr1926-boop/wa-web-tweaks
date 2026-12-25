@@ -458,8 +458,13 @@ html.wat-oled-dark #main:not([data-wat-chat-bg]) {
   background-color: var(--wat-p-bg, #000000) !important;
 }
 
-/* Native UI widgets that ignore CSS variables. */
-html.wat-oled-dark input,
+/* Native UI widgets that ignore CSS variables.
+   Only text-like controls get a surface background. Media/native controls
+   (above all the <input type="range"> seek bar in the video player, plus
+   checkboxes and radios) must keep their own transparent styling: forcing
+   `background-color` on every input painted a big grey rectangle under the
+   video progress bar. */
+html.wat-oled-dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="image"]):not([type="color"]):not([type="hidden"]),
 html.wat-oled-dark textarea,
 html.wat-oled-dark select {
   color-scheme: dark;

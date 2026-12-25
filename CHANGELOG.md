@@ -47,6 +47,25 @@ semantic versioning for the extension manifest version.
 
 ### Bug fixes
 
+- **Per-chat wallpapers are keyed to a unique chat JID and no longer leak to other
+  chats — even when two contacts share the same name.** Current WhatsApp Web strips
+  JIDs from the DOM (message `data-id` is a bare message id), so chat identity now
+  resolves the chat's real JID (phone number `@c.us`, privacy `@lid` or group `@g.us`)
+  from the `model-storage` IndexedDB (`message` keys `false_<chatJid>_<msgId>`, plus
+  unique chat-store name matching as a fast path). Two contacts saved with the same
+  display name therefore get different keys and separate wallpapers; a legacy
+  name-keyed entry is matched only for its label and is automatically re-keyed to the
+  JID once adopted. Pane state flags such as `data-chat-open="1"` and static header
+  chrome labels such as "Profile details" are never used as chat keys, and placeholder
+  identities (`1`, `default`, `__unknown__`, "Profile details", …) are rejected for
+  direct matching and legacy adoption. Anonymous fallback chats receive only the global
+  default background.
+- **Video player seek bar no longer shows a grey block.** The dark-theme input rule
+  forced `background-color` on every `<input>`, including the native
+  `<input type="range">` used by the video progress bar, painting a large grey
+  rectangle under it. Text-like inputs keep the surface background; range, checkbox,
+  radio, button, file and colour inputs are left to native/WhatsApp styling.
+
 - **Compact chat list and Hide profile photos work on current WhatsApp Web.** The chat
   list container was renamed from `#side` to `#pane-side` and its rows are now
   virtualized FlatList rows (`role="row"` / `data-testid="list-item-N"`) with inline
