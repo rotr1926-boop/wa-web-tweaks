@@ -258,8 +258,30 @@ async function waitFor(client, sessionId, expression, predicate, options = {}) {
       lastError = err;
     }
     if (Date.now() >= deadline) {
+      let pageInfo = "";
+      let hint = "";
+      try {
+        const info = await evaluate(
+          client,
+          sessionId,
+          `(() => ({
+            url: location.href,
+            title: document.title,
+            body: document.body ? document.body.innerText.slice(0, 200) : ""
+          }))()`,
+          { contextId }
+        );
+        pageInfo = ` (page: ${format(info)})`;
+        if (info && String(info.url || "").startsWith("chrome-error://")) {
+          hint =
+            " — the extension page failed to load; branded Google Chrome builds block " +
+            "--load-extension, so use Chromium or Chrome for Testing";
+        }
+      } catch (_) {
+        /* diagnostics are best-effort */
+      }
       throw new Error(
-        `timeout waiting for ${label}${lastError ? ` (last error: ${lastError.message})` : ""}`
+        `timeout waiting for ${label}${lastError ? ` (last error: ${lastError.message})` : ""}${pageInfo}${hint}`
       );
     }
     await sleep(interval);

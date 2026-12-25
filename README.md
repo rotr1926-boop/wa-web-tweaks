@@ -162,7 +162,9 @@ identity, auto-blur, the global default background, deleted-message recovery, li
 settings propagation and the worker's chunked media store round-trip/pruning/clear. The
 temporary profile is removed on exit. With no browser installed it skips cleanly (exit 0)
 unless `--require-browser` is passed; `--browser` or `WAT_BROWSER` overrides the
-executable. CI runs it with `--require-browser`.
+executable. Branded Google Chrome builds block `--load-extension` on extension pages, so
+use Chromium or Chrome for Testing for the smoke test; CI downloads Chrome for Testing
+and runs it with `--require-browser`.
 
 ## Releasing
 

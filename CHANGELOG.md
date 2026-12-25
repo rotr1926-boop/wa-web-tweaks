@@ -89,6 +89,10 @@ semantic versioning for the extension manifest version.
   `package.json` and the content-script fallback versions stay in sync, and packaging
   wording/comments moved from store-ready to release-ready. README installation and
   update instructions now start from GitHub releases.
+- CI and Release workflows download Chrome for Testing for the real-browser smoke step
+  (branded Google Chrome blocks `--load-extension` on extension pages), and a failed
+  smoke timeout now reports the page URL/body plus an actionable hint when an extension
+  page hits `chrome-error://`.
 
 ## 0.4.0 — 2026-12-24
 
